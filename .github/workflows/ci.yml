@@ -16,12 +16,15 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      - name: Restore
-        run: dotnet restore Ac.slnx
+      # The solution also holds the legacy .NET Framework / WPF projects, which cannot build on Linux,
+      # so CI builds and tests the .NET 10 projects directly.
       - name: Build
-        run: dotnet build Ac.slnx --no-restore -c Release
+        run: dotnet build src/Hosts/Ac.Cli/Ac.Cli.csproj -c Release
       - name: Test
-        run: dotnet test Ac.slnx --no-build -c Release --collect:"XPlat Code Coverage" --results-directory ./coverage
+        run: |
+          for p in tests/Knowledge/Ac.Knowledge.Tests tests/Reasoning/Ac.Reasoning.Tests; do
+            dotnet test "$p" -c Release --collect:"XPlat Code Coverage" --results-directory ./coverage || exit 1
+          done
       - name: Smoke test the CLI
         run: |
           out=$(dotnet run --project src/Hosts/Ac.Cli --no-build -c Release -- ask "ears of Van Gogh")
