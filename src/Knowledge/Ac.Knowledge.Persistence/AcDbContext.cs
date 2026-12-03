@@ -102,7 +102,7 @@ namespace Ac.Knowledge.Persistence
                 entity.Property(row => row.Id).HasColumnName("Id").UseIdentityColumn();
                 entity.Property(row => row.Name).HasColumnName("Name").HasMaxLength(50).IsUnicode().IsRequired();
                 entity.Property(row => row.GraphId).HasColumnName("GraphId");
-                entity.Property(row => row.Data).HasColumnName("Data").HasColumnType("varchar(max)").IsUnicode(false);
+                entity.Property(row => row.Data).HasColumnName("Data").HasColumnType("nvarchar(max)").IsUnicode();
                 entity.HasOne<GraphRow>().WithMany().HasForeignKey(row => row.GraphId).OnDelete(DeleteBehavior.Restrict);
             });
 

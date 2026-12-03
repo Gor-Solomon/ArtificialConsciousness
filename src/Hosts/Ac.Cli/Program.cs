@@ -2,6 +2,7 @@ using System;
 using Ac.Cli.Commands;
 using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Exceptions;
+using Ac.Knowledge.Persistence;
 using Ac.Knowledge.Samples;
 using Ac.Reasoning.Services;
 
@@ -60,6 +61,8 @@ namespace Ac.Cli
                     return new ShowCommand(knowledgeBase, Console.Out);
                 case "graphs":
                     return new GraphsCommand(knowledgeBase, Console.Out);
+                case "seed":
+                    return new SeedCommand(AcDatabase.ResolveConnectionString(), Console.Out);
                 default:
                     return null;
             }

@@ -88,6 +88,22 @@ namespace Ac.Knowledge.Persistence.Tests
         }
 
         [SqlServerFact]
+        public async Task Node_data_keeps_non_latin_text()
+        {
+            using TestDatabase database = new TestDatabase();
+            KnowledgeBaseRepository repository = new KnowledgeBaseRepository(database.Factory);
+            KnowledgeBaseBuilder builder = new KnowledgeBaseBuilder();
+            Graph graph = builder.AddGraph("Painter");
+            const string Armenian = "Նկարիչ";
+            Connection profession = builder.AddProperty(graph, "Profession", Armenian);
+
+            await repository.SaveAsync(builder.KnowledgeBase, CancellationToken.None);
+            KnowledgeBase loaded = await repository.LoadAsync(CancellationToken.None);
+
+            Assert.Equal(Armenian, loaded.GetNode(profession.NodeBId).Data);
+        }
+
+        [SqlServerFact]
         public async Task New_connections_can_override_other_new_connections_in_one_save()
         {
             using TestDatabase database = new TestDatabase();
