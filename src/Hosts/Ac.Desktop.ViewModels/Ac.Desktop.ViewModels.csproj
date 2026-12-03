@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Host support: the view models of the desktop app. Plain net10.0 with no WPF reference, so every screen's
+    behaviour is tested on any OS (including the Linux CI). The WPF project Ac.Desktop only adds the XAML views.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Ac.Desktop.ViewModels</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge/Ac.Knowledge.csproj" />
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge.Persistence/Ac.Knowledge.Persistence.csproj" />
+  </ItemGroup>
+</Project>

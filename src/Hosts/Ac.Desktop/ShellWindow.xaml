@@ -1,0 +1,49 @@
+<mah:MetroWindow x:Class="Ac.Desktop.ShellWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 xmlns:shell="clr-namespace:Ac.Desktop.ViewModels.Shell;assembly=Ac.Desktop.ViewModels"
+                 mc:Ignorable="d"
+                 d:DataContext="{d:DesignInstance shell:ShellViewModel}"
+                 Title="Artificial Consciousness"
+                 Width="1200" Height="760" MinWidth="1100" MinHeight="700"
+                 WindowStartupLocation="CenterScreen"
+                 Icon="{StaticResource Logo}"
+                 FontFamily="{StaticResource AppFontFamily}"
+                 WindowTitleBrush="{StaticResource TitleBrush}"
+                 GlowBrush="{StaticResource TitleBrush}"
+                 Background="{StaticResource WindowBackgroundBrush}">
+    <DockPanel>
+        <!-- The 2019 top bar: one button per screen, then Start New Session. -->
+        <WrapPanel DockPanel.Dock="Top" Background="{StaticResource TopPanelBrush}">
+            <Button Style="{StaticResource ToolbarButton}" Content="Graphs" Command="{Binding OpenGraphsCommand}" />
+            <Button Style="{StaticResource ToolbarButton}" Content="Nodes" Command="{Binding OpenNodesCommand}" />
+            <Button Style="{StaticResource ToolbarButton}" Content="Connections" Command="{Binding OpenConnectionsCommand}" />
+            <Button Style="{StaticResource ToolbarButton}" Content="Connection Types" Command="{Binding OpenConnectionTypesCommand}" />
+            <Button Style="{StaticResource ToolbarButton}" Content="Attributes" Command="{Binding OpenAttributesCommand}" />
+            <Button Style="{StaticResource ToolbarButton}" Content="Start New Session" Command="{Binding StartSessionCommand}" />
+        </WrapPanel>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem Content="{Binding Summary}" />
+        </StatusBar>
+
+        <!-- The session panel, kept for the agents that come after the migration. -->
+        <Grid Margin="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Label Grid.Row="0" Style="{StaticResource SectionLabel}" Content="Agent:" />
+            <TextBox Grid.Row="1" Margin="5" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top" Text="{Binding AgentText, Mode=OneWay}" />
+            <Label Grid.Row="2" Style="{StaticResource SectionLabel}" Content="User:" />
+            <TextBox Grid.Row="3" Margin="5" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                     VerticalContentAlignment="Top" Text="{Binding UserText, UpdateSourceTrigger=PropertyChanged}" />
+        </Grid>
+    </DockPanel>
+</mah:MetroWindow>

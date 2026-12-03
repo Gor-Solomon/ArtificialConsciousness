@@ -1,0 +1,89 @@
+<UserControl x:Class="Ac.Desktop.Views.GraphsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:Ac.Desktop.Views"
+             xmlns:vm="clr-namespace:Ac.Desktop.ViewModels.Editors.Graphs;assembly=Ac.Desktop.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
+             d:DataContext="{d:DesignInstance vm:GraphsViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.5*" />
+            <ColumnDefinition Width="3*" />
+        </Grid.ColumnDefinitions>
+        <views:SideListView Grid.Column="0" Margin="5" />
+        <Grid Grid.Column="1" Margin="5" IsEnabled="{Binding HasSelection}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Label Grid.Row="0" Style="{StaticResource FieldLabel}" Content="Graph name" />
+            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource FieldTextBox}" MaxLength="50"
+                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="Description" />
+            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldTextBox}" MaxLength="150"
+                     Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="2" Style="{StaticResource FieldLabel}" Content="Entry node" />
+            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                <ComboBox Style="{StaticResource FieldComboBox}"
+                          ItemsSource="{Binding EntryNodeChoices}" SelectedItem="{Binding SelectedEntryNode}" />
+                <TextBlock Margin="5" VerticalAlignment="Center" Foreground="Gray"
+                           Text="Save the graph and add its first node to choose one.">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsNew}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+            <Label Grid.Row="3" Style="{StaticResource FieldLabel}" Content="Is abstract" />
+            <CheckBox Grid.Row="3" Grid.Column="1" Margin="5" IsChecked="{Binding IsAbstract}" />
+
+            <Grid Grid.Row="4" Grid.RowSpan="2" Grid.ColumnSpan="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1*" />
+                    <ColumnDefinition Width="2*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <Label Grid.Column="0" Style="{StaticResource SectionLabel}" Content="Nodes" />
+                <DataGrid Grid.Row="1" Grid.Column="0" Style="{StaticResource ReadOnlyGrid}" ItemsSource="{Binding Nodes}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Id" Binding="{Binding Id}" />
+                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
+                        <DataGridTextColumn Header="Data" Binding="{Binding Detail}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <Label Grid.Column="1" Style="{StaticResource SectionLabel}" Content="Connections" />
+                <DataGrid Grid.Row="1" Grid.Column="1" Style="{StaticResource ReadOnlyGrid}" ItemsSource="{Binding Connections}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Id" Binding="{Binding Id}" />
+                        <DataGridTextColumn Header="Node A" Binding="{Binding NodeA}" Width="*" />
+                        <DataGridTextColumn Header="A to B" Binding="{Binding AToB}" />
+                        <DataGridTextColumn Header="B to A" Binding="{Binding BToA}" />
+                        <DataGridTextColumn Header="Node B" Binding="{Binding NodeB}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+
+            <Button Grid.Row="6" Grid.ColumnSpan="2" Style="{StaticResource SaveButton}" Command="{Binding SaveCommand}" />
+        </Grid>
+    </Grid>
+</UserControl>

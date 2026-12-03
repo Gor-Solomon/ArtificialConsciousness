@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ac.Desktop.ViewModels.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- CA1707: test method names use underscores for readability. CA1861: expected values are written inline. -->
+    <NoWarn>$(NoWarn);CA1707;CA1861</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Knowledge/Ac.Knowledge/Ac.Knowledge.csproj" />
+    <ProjectReference Include="../../../src/Knowledge/Ac.Knowledge.Persistence/Ac.Knowledge.Persistence.csproj" />
+    <ProjectReference Include="../../../src/Knowledge/Ac.Knowledge.Samples/Ac.Knowledge.Samples.csproj" />
+    <ProjectReference Include="../../../src/Hosts/Ac.Desktop.ViewModels/Ac.Desktop.ViewModels.csproj" />
+  </ItemGroup>
+</Project>

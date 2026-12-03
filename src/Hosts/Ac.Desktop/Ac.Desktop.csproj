@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Host: the desktop app, the 2019 WPF screens on .NET 10 (migration phase 3).
+    Only XAML views and the wiring live here; every screen's behaviour is in Ac.Desktop.ViewModels, which is tested.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Ac.Desktop</RootNamespace>
+    <StartupObject>Ac.Desktop.Program</StartupObject>
+    <!-- Program.Main starts the app, so App.xaml is an ordinary page, not a generated entry point. -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MahApps.Metro" Version="2.4.10" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Resources/logo.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge/Ac.Knowledge.csproj" />
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge.Persistence/Ac.Knowledge.Persistence.csproj" />
+    <ProjectReference Include="../Ac.Desktop.ViewModels/Ac.Desktop.ViewModels.csproj" />
+  </ItemGroup>
+</Project>

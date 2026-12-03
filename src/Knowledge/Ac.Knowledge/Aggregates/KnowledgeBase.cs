@@ -119,6 +119,15 @@ namespace Ac.Knowledge.Aggregates
             return knowledgeBase;
         }
 
+        /// <summary>
+        /// Returns an independent knowledge base with the same contents and ids. Entities are immutable, so the
+        /// copy shares them; changing the copy never changes this one. Hosts use it to try a change before keeping it.
+        /// </summary>
+        public KnowledgeBase Copy()
+        {
+            return Restore(Attributes, ConnectionTypes, Graphs, Nodes, Connections);
+        }
+
         #region Lookups
 
         public Graph GetGraph(GraphId id)

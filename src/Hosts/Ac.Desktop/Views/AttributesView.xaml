@@ -1,0 +1,50 @@
+<UserControl x:Class="Ac.Desktop.Views.AttributesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:Ac.Desktop.Views"
+             xmlns:vm="clr-namespace:Ac.Desktop.ViewModels.Editors.Attributes;assembly=Ac.Desktop.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
+             d:DataContext="{d:DesignInstance vm:AttributesViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.5*" />
+            <ColumnDefinition Width="3*" />
+        </Grid.ColumnDefinitions>
+        <views:SideListView Grid.Column="0" Margin="5" />
+        <Grid Grid.Column="1" Margin="5" IsEnabled="{Binding HasSelection}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="110" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Label Grid.Row="0" Style="{StaticResource FieldLabel}" Content="Name" />
+            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource FieldTextBox}" MaxLength="50"
+                     IsReadOnly="{Binding IsBuiltIn}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="Description" />
+            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldTextBox}" MaxLength="150"
+                     IsReadOnly="{Binding IsBuiltIn}" Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Margin="5" Foreground="Gray" TextWrapping="Wrap"
+                       Text="Built-in attribute (part of the 2019 data contract): it cannot be renamed or deleted.">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsBuiltIn}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <Button Grid.Row="4" Grid.ColumnSpan="2" Style="{StaticResource SaveButton}" Command="{Binding SaveCommand}" />
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,48 @@
+<UserControl x:Class="Ac.Desktop.Views.ConnectionTypesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+             xmlns:views="clr-namespace:Ac.Desktop.Views"
+             xmlns:vm="clr-namespace:Ac.Desktop.ViewModels.Editors.ConnectionTypes;assembly=Ac.Desktop.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
+             d:DataContext="{d:DesignInstance vm:ConnectionTypesViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.5*" />
+            <ColumnDefinition Width="3*" />
+        </Grid.ColumnDefinitions>
+        <views:SideListView Grid.Column="0" Margin="5" />
+        <Grid Grid.Column="1" Margin="5" IsEnabled="{Binding HasSelection}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="140" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Label Grid.Row="0" Style="{StaticResource FieldLabel}" Content="Name" />
+            <TextBox Grid.Row="0" Grid.Column="1" Style="{StaticResource FieldTextBox}" MaxLength="50"
+                     Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="1" Style="{StaticResource FieldLabel}" Content="Rule" />
+            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldTextBox}" MaxLength="2000"
+                     mah:TextBoxHelper.Watermark="Stored as written; evaluated in a later milestone"
+                     Text="{Binding Rule, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="2" Grid.ColumnSpan="2" Style="{StaticResource SectionLabel}" Content="Attributes" />
+            <ItemsControl Grid.Row="3" Grid.ColumnSpan="2" Margin="5" ItemsSource="{Binding Attributes}"
+                          ItemTemplate="{StaticResource AttributeCheckBox}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+            <Button Grid.Row="4" Grid.ColumnSpan="2" Style="{StaticResource SaveButton}" Command="{Binding SaveCommand}" />
+        </Grid>
+    </Grid>
+</UserControl>

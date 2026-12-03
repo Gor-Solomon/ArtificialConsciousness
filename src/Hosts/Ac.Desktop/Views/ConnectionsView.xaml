@@ -1,0 +1,72 @@
+<UserControl x:Class="Ac.Desktop.Views.ConnectionsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+             xmlns:views="clr-namespace:Ac.Desktop.Views"
+             xmlns:vm="clr-namespace:Ac.Desktop.ViewModels.Editors.Connections;assembly=Ac.Desktop.ViewModels"
+             mc:Ignorable="d" d:DesignWidth="900" d:DesignHeight="500"
+             d:DataContext="{d:DesignInstance vm:ConnectionsViewModel}">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.5*" />
+            <ColumnDefinition Width="3*" />
+        </Grid.ColumnDefinitions>
+        <views:SideListView Grid.Column="0" Margin="5" />
+        <Grid Grid.Column="1" Margin="5" IsEnabled="{Binding HasSelection}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Label Grid.Row="0" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Graph" />
+            <ComboBox Grid.Row="0" Grid.Column="1" Style="{StaticResource FieldComboBox}"
+                      ItemsSource="{Binding GraphChoices}" SelectedItem="{Binding SelectedGraph}" />
+            <Label Grid.Row="0" Grid.Column="2" Style="{StaticResource FieldLabel}" Content="Overrides" />
+            <ComboBox Grid.Row="0" Grid.Column="3" Style="{StaticResource FieldComboBox}"
+                      ItemsSource="{Binding OverrideChoices}" SelectedItem="{Binding SelectedOverride}" />
+
+            <Label Grid.Row="1" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Node A" />
+            <ComboBox Grid.Row="1" Grid.Column="1" Style="{StaticResource FieldComboBox}" IsEditable="True" IsTextSearchEnabled="True"
+                      TextSearch.TextPath="Label"
+                      ItemsSource="{Binding NodeChoices}" SelectedItem="{Binding SelectedNodeA}" />
+            <Label Grid.Row="1" Grid.Column="2" Style="{StaticResource FieldLabel}" Content="Node B" />
+            <ComboBox Grid.Row="1" Grid.Column="3" Style="{StaticResource FieldComboBox}" IsEditable="True" IsTextSearchEnabled="True"
+                      TextSearch.TextPath="Label"
+                      ItemsSource="{Binding NodeChoices}" SelectedItem="{Binding SelectedNodeB}" />
+
+            <Label Grid.Row="2" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="A to B type" />
+            <ComboBox Grid.Row="2" Grid.Column="1" Style="{StaticResource FieldComboBox}"
+                      ItemsSource="{Binding TypeChoices}" SelectedItem="{Binding SelectedTypeAToB}" />
+            <Label Grid.Row="2" Grid.Column="2" Style="{StaticResource FieldLabel}" Content="B to A type" />
+            <ComboBox Grid.Row="2" Grid.Column="3" Style="{StaticResource FieldComboBox}"
+                      ItemsSource="{Binding TypeChoices}" SelectedItem="{Binding SelectedTypeBToA}" />
+
+            <Label Grid.Row="3" Grid.Column="0" Style="{StaticResource FieldLabel}" Content="Weight A to B" />
+            <mah:NumericUpDown Grid.Row="3" Grid.Column="1" Margin="5 3" Minimum="0" Maximum="100" Interval="1"
+                               NumericInputMode="Decimal" StringFormat="0.#####"
+                               Value="{Binding WeightAToB, UpdateSourceTrigger=PropertyChanged}" />
+            <Label Grid.Row="3" Grid.Column="2" Style="{StaticResource FieldLabel}" Content="Weight B to A" />
+            <mah:NumericUpDown Grid.Row="3" Grid.Column="3" Margin="5 3" Minimum="0" Maximum="100" Interval="1"
+                               NumericInputMode="Decimal" StringFormat="0.#####"
+                               Value="{Binding WeightBToA, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock Grid.Row="4" Grid.ColumnSpan="4" Margin="5 15 5 5" Foreground="Gray" TextWrapping="Wrap"
+                       Text="Each direction has its own type and weight (0 to 100). Use the type None for a direction that does not exist. A link to a node of another graph must use that graph's entry node." />
+
+            <Button Grid.Row="6" Grid.ColumnSpan="4" Style="{StaticResource SaveButton}" Command="{Binding SaveCommand}" />
+        </Grid>
+    </Grid>
+</UserControl>
