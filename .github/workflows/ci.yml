@@ -22,7 +22,7 @@ jobs:
         run: dotnet build src/Hosts/Ac.Cli/Ac.Cli.csproj -c Release
       - name: Test
         run: |
-          for p in tests/Knowledge/Ac.Knowledge.Tests tests/Reasoning/Ac.Reasoning.Tests; do
+          for p in tests/Knowledge/Ac.Knowledge.Tests tests/Knowledge/Ac.Knowledge.Persistence.Tests tests/Reasoning/Ac.Reasoning.Tests; do
             dotnet test "$p" -c Release --collect:"XPlat Code Coverage" --results-directory ./coverage || exit 1
           done
       - name: Smoke test the CLI

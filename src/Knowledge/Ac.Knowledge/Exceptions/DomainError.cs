@@ -29,5 +29,6 @@ namespace Ac.Knowledge.Exceptions
         ConnectionTypeInUse,
         AttributeInUse,
         BuiltInAttributeReadOnly,
+        TextTooLong,
     }
 }

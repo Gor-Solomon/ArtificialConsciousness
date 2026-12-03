@@ -356,6 +356,8 @@ namespace Ac.Knowledge.Aggregates
                 throw new DomainException(DomainError.DuplicateId, "Attribute id " + attribute.Id + " already exists.");
             }
 
+            RequireLength(attribute.Name, SchemaLimits.NameLength, "Attribute name");
+            RequireLength(attribute.Description, SchemaLimits.DescriptionLength, "Attribute description");
             RequireUniqueAttributeName(attribute.Name, null);
             _attributes.Add(attribute.Id, attribute);
             return attribute;
@@ -376,6 +378,8 @@ namespace Ac.Knowledge.Aggregates
 
             AttributeDescription attribute = GetAttribute(id);
             RequireNotBuiltIn(id);
+            RequireLength(name, SchemaLimits.NameLength, "Attribute name");
+            RequireLength(description, SchemaLimits.DescriptionLength, "Attribute description");
             RequireUniqueAttributeName(name, id);
 
             AttributeDescription updated = attribute.WithDetails(name, description);
@@ -428,6 +432,8 @@ namespace Ac.Knowledge.Aggregates
 
             ConnectionType existing = GetConnectionType(id);
             List<AttributeId> attributeList = attributeIds.ToList();
+            RequireLength(name, SchemaLimits.NameLength, "Connection type name");
+            RequireLength(rule, SchemaLimits.RuleLength, "Connection rule");
             RequireUniqueConnectionTypeName(name, id);
             RequireKnownAttributes(attributeList);
 
@@ -473,6 +479,8 @@ namespace Ac.Knowledge.Aggregates
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
             Graph graph = GetGraph(id);
+            RequireLength(name, SchemaLimits.NameLength, "Graph name");
+            RequireLength(description, SchemaLimits.DescriptionLength, "Graph description");
             RequireUniqueGraphName(name, id);
 
             Graph updated = graph.WithDetails(name, description, isAbstract);
@@ -543,6 +551,7 @@ namespace Ac.Knowledge.Aggregates
 
             Node node = GetNode(id);
             List<AttributeId> attributeList = attributeIds.ToList();
+            RequireLength(name, SchemaLimits.NameLength, "Node name");
             RequireKnownAttributes(attributeList);
 
             Node updated = node.WithDetails(name, data, new HashSet<AttributeId>(attributeList));
@@ -879,6 +888,14 @@ namespace Ac.Knowledge.Aggregates
             }
         }
 
+        private static void RequireLength(string? text, int maxLength, string what)
+        {
+            if (text != null && text.Length > maxLength)
+            {
+                throw new DomainException(DomainError.TextTooLong, what + " is " + text.Length + " characters; the limit is " + maxLength + ".");
+            }
+        }
+
         private static void RequireNotBuiltIn(AttributeId id)
         {
             if (BuiltInAttributes.IsBuiltIn(id))
@@ -911,6 +928,8 @@ namespace Ac.Knowledge.Aggregates
                 throw new DomainException(DomainError.DuplicateId, "Connection type id " + connectionType.Id + " already exists.");
             }
 
+            RequireLength(connectionType.Name, SchemaLimits.NameLength, "Connection type name");
+            RequireLength(connectionType.Rule, SchemaLimits.RuleLength, "Connection rule");
             RequireUniqueConnectionTypeName(connectionType.Name, null);
             RequireKnownAttributes(connectionType.AttributeIds);
 
@@ -927,6 +946,8 @@ namespace Ac.Knowledge.Aggregates
                 throw new DomainException(DomainError.DuplicateId, "Graph id " + graph.Id + " already exists.");
             }
 
+            RequireLength(graph.Name, SchemaLimits.NameLength, "Graph name");
+            RequireLength(graph.Description, SchemaLimits.DescriptionLength, "Graph description");
             RequireUniqueGraphName(graph.Name, null);
 
             _graphs.Add(graph.Id, graph);
@@ -943,6 +964,7 @@ namespace Ac.Knowledge.Aggregates
             }
 
             GetGraph(node.GraphId);
+            RequireLength(node.Name, SchemaLimits.NameLength, "Node name");
             RequireKnownAttributes(node.AttributeIds);
 
             _nodes.Add(node.Id, node);

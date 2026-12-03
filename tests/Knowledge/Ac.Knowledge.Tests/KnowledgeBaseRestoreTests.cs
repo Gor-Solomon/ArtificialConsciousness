@@ -83,17 +83,9 @@ namespace Ac.Knowledge.Tests
             return KnowledgeBase.Restore(source.Attributes, source.ConnectionTypes, graphs, nodes, connections);
         }
 
-        /// <summary>A comparable text form of everything in a knowledge base.</summary>
-        private static List<string> Snapshot(KnowledgeBase kb)
+        private static IReadOnlyList<string> Snapshot(KnowledgeBase kb)
         {
-            List<string> lines = new List<string>();
-            lines.AddRange(kb.Attributes.Select(a => "A " + a.Id + " " + a.Name));
-            lines.AddRange(kb.ConnectionTypes.Select(t => "T " + t.Id + " " + t.Name + " " + string.Join(",", t.AttributeIds.OrderBy(i => i.Value))));
-            lines.AddRange(kb.Graphs.Select(g => "G " + g.Id + " " + g.Name + " " + g.EntryNodeId + " " + g.IsAbstract));
-            lines.AddRange(kb.Nodes.Select(n => "N " + n.Id + " " + n.Name + " " + n.GraphId + " " + n.Data));
-            lines.AddRange(kb.Connections.Select(c => "C " + c.Id + " " + c.NodeAId + ">" + c.NodeBId + " " + c.AToB.TypeId + "/" + c.AToB.Weight + " " + c.BToA.TypeId + " " + c.OverridesId + " " + c.GraphId));
-            lines.Sort(StringComparer.Ordinal);
-            return lines;
+            return KnowledgeBaseSnapshot.Describe(kb);
         }
     }
 }

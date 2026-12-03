@@ -148,6 +148,18 @@ namespace Ac.Knowledge.Tests
             Assert.Equal("Human", kb.GetAncestors(sample.VanGogh.Id).Single().Graph.Name);
         }
 
+        [Fact]
+        public void Text_longer_than_the_2019_columns_is_refused()
+        {
+            KnowledgeBase kb = KnowledgeBase.CreateWithBuiltInAttributes();
+            Graph graph = kb.AddGraph("Human", null, isAbstract: false);
+
+            AssertRejected(DomainError.TextTooLong, () => kb.AddGraph(new string('x', SchemaLimits.NameLength + 1), null, isAbstract: false));
+            AssertRejected(DomainError.TextTooLong, () => kb.UpdateGraph(graph.Id, "Human", new string('x', SchemaLimits.DescriptionLength + 1), isAbstract: false));
+            AssertRejected(DomainError.TextTooLong, () => kb.AddConnectionType("Long rule", new string('x', SchemaLimits.RuleLength + 1)));
+            kb.AddGraph(new string('x', SchemaLimits.NameLength), null, isAbstract: false);
+        }
+
         private static void AssertRejected(DomainError expected, Action action)
         {
             DomainException exception = Assert.Throws<DomainException>(action);
