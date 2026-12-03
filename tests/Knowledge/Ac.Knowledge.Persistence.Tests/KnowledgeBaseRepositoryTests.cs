@@ -104,6 +104,28 @@ namespace Ac.Knowledge.Persistence.Tests
         }
 
         [SqlServerFact]
+        public async Task The_example_can_be_added_next_to_existing_data()
+        {
+            using TestDatabase database = new TestDatabase();
+            KnowledgeBaseRepository repository = new KnowledgeBaseRepository(database.Factory);
+            KnowledgeBaseBuilder builder = new KnowledgeBaseBuilder();
+            Graph mine = builder.AddGraph("Bereshit");
+            Connection myLink = builder.AddProperty(mine, "Barashat", null);
+            await repository.SaveAsync(builder.KnowledgeBase, CancellationToken.None);
+
+            KnowledgeBase kb = await repository.LoadAsync(CancellationToken.None);
+            HumanVanGogh added = HumanVanGogh.AddTo(kb);
+            await repository.SaveAsync(kb, CancellationToken.None);
+            KnowledgeBase loaded = await repository.LoadAsync(CancellationToken.None);
+
+            Assert.Equal(KnowledgeBaseSnapshot.Describe(kb), KnowledgeBaseSnapshot.Describe(loaded));
+            Assert.NotNull(loaded.FindGraph("Bereshit"));
+            Assert.Equal(myLink.NodeBId, loaded.GetConnection(myLink.Id).NodeBId);
+            Assert.Equal(added.VanGoghEars.OverridesId, loaded.GetConnection(added.VanGoghEars.Id).OverridesId);
+            Assert.Equal(builder.IsA.Id, loaded.FindConnectionType(ConnectionType.IsAName)!.Id);
+        }
+
+        [SqlServerFact]
         public async Task New_connections_can_override_other_new_connections_in_one_save()
         {
             using TestDatabase database = new TestDatabase();

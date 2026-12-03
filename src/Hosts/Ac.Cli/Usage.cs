@@ -10,7 +10,7 @@ namespace Ac.Cli
   ac ask ""<question>"" [--json]   e.g. ""ears of Van Gogh"", ""is Van Gogh a Human""
   ac show ""<graph>""              list a graph's nodes and connections
   ac graphs                      list graphs
-  ac seed                        save the thesis example into an empty ACDatabase
+  ac seed                        add the thesis example to ACDatabase, keeping existing data
                                  (connection: AC_CONNECTION_STRING, default Server=.;Database=ACDatabase)";
 
         public static void Write(TextWriter writer)

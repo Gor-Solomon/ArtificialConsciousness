@@ -1,3 +1,4 @@
+using System;
 using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Constants;
 using Ac.Knowledge.Entities;
@@ -55,15 +56,26 @@ namespace Ac.Knowledge.Samples
 
         public Connection VanGoghProfession { get; }
 
+        /// <summary>Builds the example in a new knowledge base; its ids then match the (corrected) thesis numbering.</summary>
         public static HumanVanGogh Build()
         {
-            KnowledgeBase kb = KnowledgeBase.CreateWithBuiltInAttributes();
+            return AddTo(KnowledgeBase.CreateWithBuiltInAttributes());
+        }
 
-            ConnectionType isA = kb.AddConnectionType(ConnectionType.IsAName, null, BuiltInAttributes.Transitive);
-            ConnectionType haveA = kb.AddConnectionType("Have A", null);
-            ConnectionType can = kb.AddConnectionType("Can", null);
-            kb.AddConnectionType("Is Brother", BrotherRule, BuiltInAttributes.Symmetric, BuiltInAttributes.Transitive);
-            ConnectionType none = kb.AddConnectionType(ConnectionType.NoneName, null);
+        /// <summary>
+        /// Adds the example to an existing knowledge base, for example one loaded from ACDatabase. Connection types
+        /// that already exist are reused by name. New ids follow the existing ones, so they match the thesis
+        /// numbering only in an empty knowledge base. The built-in attributes must be present.
+        /// </summary>
+        public static HumanVanGogh AddTo(KnowledgeBase kb)
+        {
+            ArgumentNullException.ThrowIfNull(kb);
+
+            ConnectionType isA = FindOrAddType(kb, ConnectionType.IsAName, null, BuiltInAttributes.Transitive);
+            ConnectionType haveA = FindOrAddType(kb, "Have A", null);
+            ConnectionType can = FindOrAddType(kb, "Can", null);
+            FindOrAddType(kb, "Is Brother", BrotherRule, BuiltInAttributes.Symmetric, BuiltInAttributes.Transitive);
+            ConnectionType none = FindOrAddType(kb, ConnectionType.NoneName, null);
 
             Direction absent = new Direction(none.Id, Weight.Zero);
 
@@ -95,6 +107,11 @@ namespace Ac.Knowledge.Samples
             Connection vanGoghProfession = kb.AddConnection(vanGoghNode.Id, vanGoghProfessionNode.Id, Full(haveA), absent, vanGogh.Id, humanProfession.Id);     // C8
 
             return new HumanVanGogh(kb, human, vanGogh, humanEars, humanLegs, humanProfession, vanGoghIsAHuman, vanGoghEars, vanGoghProfession);
+        }
+
+        private static ConnectionType FindOrAddType(KnowledgeBase kb, string name, string? rule, params AttributeId[] attributeIds)
+        {
+            return kb.FindConnectionType(name) ?? kb.AddConnectionType(name, rule, attributeIds);
         }
 
         private static Direction Full(ConnectionType type)

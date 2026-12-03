@@ -1,11 +1,9 @@
 using System;
 using System.Data.Common;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Ac.Knowledge.Aggregates;
-using Ac.Knowledge.Constants;
 using Ac.Knowledge.Persistence;
 using Ac.Knowledge.Persistence.Repositories;
 using Ac.Knowledge.Samples;
@@ -13,9 +11,9 @@ using Ac.Knowledge.Samples;
 namespace Ac.Cli.Commands
 {
     /// <summary>
-    /// "ac seed": saves the thesis Human / Van Gogh example into the database, but only when the database is
-    /// empty. A save makes the database equal to the knowledge base, so seeding over existing data would delete
-    /// it; that is refused. Running seed twice changes nothing.
+    /// "ac seed": adds the thesis Human / Van Gogh example to the database, next to whatever is already there.
+    /// The database is loaded first and saved back with the additions, so existing data is kept. If a graph named
+    /// Human or Van Gogh already exists, nothing changes, so running seed twice is harmless.
     /// </summary>
     public sealed class SeedCommand : ICommand
     {
@@ -45,34 +43,27 @@ namespace Ac.Cli.Commands
         private async Task<int> ExecuteAsync(CancellationToken cancellationToken)
         {
             KnowledgeBaseRepository repository = new KnowledgeBaseRepository(AcDatabase.CreateFactory(_connectionString));
-            KnowledgeBase existing = await repository.LoadAsync(cancellationToken);
+            KnowledgeBase knowledgeBase = await repository.LoadAsync(cancellationToken);
 
-            if (!IsEmpty(existing))
+            if (knowledgeBase.FindGraph("Human") != null || knowledgeBase.FindGraph("Van Gogh") != null)
             {
-                _output.WriteLine(
-                    "The database already has data (" + existing.Graphs.Count + " graphs, " + existing.Nodes.Count + " nodes, "
-                    + existing.Connections.Count + " connections, " + existing.ConnectionTypes.Count + " connection types). Nothing changed.");
+                _output.WriteLine("The example is already in the database (a graph named Human or Van Gogh exists). Nothing changed.");
                 return ExitCodes.Success;
             }
 
-            KnowledgeBase sample = HumanVanGogh.Build().KnowledgeBase;
-            await repository.SaveAsync(sample, cancellationToken);
+            int graphsBefore = knowledgeBase.Graphs.Count;
+            int nodesBefore = knowledgeBase.Nodes.Count;
+            int connectionsBefore = knowledgeBase.Connections.Count;
+
+            HumanVanGogh.AddTo(knowledgeBase);
+            await repository.SaveAsync(knowledgeBase, cancellationToken);
 
             _output.WriteLine(
-                "Saved the thesis example: " + sample.Graphs.Count + " graphs, " + sample.Nodes.Count + " nodes, "
-                + sample.Connections.Count + " connections, " + sample.ConnectionTypes.Count + " connection types, "
-                + sample.Attributes.Count + " attributes.");
+                "Added the thesis example: " + (knowledgeBase.Graphs.Count - graphsBefore) + " graphs, "
+                + (knowledgeBase.Nodes.Count - nodesBefore) + " nodes, "
+                + (knowledgeBase.Connections.Count - connectionsBefore) + " connections. Existing data kept: "
+                + graphsBefore + " graphs, " + nodesBefore + " nodes, " + connectionsBefore + " connections.");
             return ExitCodes.Success;
-        }
-
-        /// <summary>Empty means nothing a person entered: no graphs, nodes, connections or types, and only built-in attributes.</summary>
-        private static bool IsEmpty(KnowledgeBase knowledgeBase)
-        {
-            return knowledgeBase.Graphs.Count == 0
-                && knowledgeBase.Nodes.Count == 0
-                && knowledgeBase.Connections.Count == 0
-                && knowledgeBase.ConnectionTypes.Count == 0
-                && knowledgeBase.Attributes.All(attribute => BuiltInAttributes.IsBuiltIn(attribute.Id));
         }
     }
 }
