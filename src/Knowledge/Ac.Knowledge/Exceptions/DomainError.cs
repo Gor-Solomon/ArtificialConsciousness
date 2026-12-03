@@ -11,7 +11,7 @@ namespace Ac.Knowledge.Exceptions
         UnknownConnectionType,
         UnknownAttribute,
         EntryNodeNotInGraph,
-        EntryNodeAlreadySet,
+        EntryNodeInUse,
         NoUsableDirection,
         EndpointOutsideGraph,
         InheritanceTargetNotEntryNode,
@@ -21,5 +21,13 @@ namespace Ac.Knowledge.Exceptions
         OverrideWithoutGraph,
         OverrideTargetNotInAncestor,
         DuplicateOverride,
+        DuplicateId,
+        GraphNotEmpty,
+        NodeHasConnections,
+        ConnectionIsOverridden,
+        InheritanceInUse,
+        ConnectionTypeInUse,
+        AttributeInUse,
+        BuiltInAttributeReadOnly,
     }
 }

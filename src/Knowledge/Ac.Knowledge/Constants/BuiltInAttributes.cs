@@ -31,5 +31,19 @@ namespace Ac.Knowledge.Constants
         {
             get { return Descriptions; }
         }
+
+        /// <summary>True for the six attributes of the 2019 contract. They cannot be renamed or deleted.</summary>
+        public static bool IsBuiltIn(AttributeId attributeId)
+        {
+            foreach (AttributeDescription description in Descriptions)
+            {
+                if (description.Id == attributeId)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
     }
 }

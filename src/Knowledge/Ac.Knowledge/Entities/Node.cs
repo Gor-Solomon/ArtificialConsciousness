@@ -24,5 +24,11 @@ namespace Ac.Knowledge.Entities
         public string? Data { get; }
 
         public IReadOnlySet<AttributeId> AttributeIds { get; }
+
+        /// <summary>Returns a copy of this node with new name, data and attributes; its graph is kept.</summary>
+        public Node WithDetails(string name, string? data, IReadOnlySet<AttributeId> attributeIds)
+        {
+            return new Node(Id, name, GraphId, data, attributeIds);
+        }
     }
 }

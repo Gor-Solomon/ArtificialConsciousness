@@ -32,5 +32,17 @@ namespace Ac.Knowledge.Entities
         {
             return new Graph(Id, Name, Description, IsAbstract, entryNodeId);
         }
+
+        /// <summary>Returns a copy of this graph with no entry node.</summary>
+        public Graph WithoutEntryNode()
+        {
+            return new Graph(Id, Name, Description, IsAbstract, null);
+        }
+
+        /// <summary>Returns a copy of this graph with new descriptive fields; the entry node is kept.</summary>
+        public Graph WithDetails(string name, string? description, bool isAbstract)
+        {
+            return new Graph(Id, name, description, isAbstract, EntryNodeId);
+        }
     }
 }

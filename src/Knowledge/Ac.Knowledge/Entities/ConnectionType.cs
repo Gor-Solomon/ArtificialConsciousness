@@ -43,5 +43,11 @@ namespace Ac.Knowledge.Entities
         {
             return AttributeIds.Contains(attributeId);
         }
+
+        /// <summary>Returns a copy of this type with new name, rule and attributes.</summary>
+        public ConnectionType WithDetails(string name, string? rule, IReadOnlySet<AttributeId> attributeIds)
+        {
+            return new ConnectionType(Id, name, rule, attributeIds);
+        }
     }
 }

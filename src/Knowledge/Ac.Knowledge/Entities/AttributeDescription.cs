@@ -17,5 +17,11 @@ namespace Ac.Knowledge.Entities
         public string Name { get; }
 
         public string? Description { get; }
+
+        /// <summary>Returns a copy of this attribute with a new name and description.</summary>
+        public AttributeDescription WithDetails(string name, string? description)
+        {
+            return new AttributeDescription(Id, name, description);
+        }
     }
 }

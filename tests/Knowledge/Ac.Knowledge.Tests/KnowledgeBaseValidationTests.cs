@@ -177,7 +177,7 @@ namespace Ac.Knowledge.Tests
         }
 
         [Fact]
-        public void Entry_node_must_belong_to_the_graph_and_is_set_once()
+        public void Entry_node_must_belong_to_the_graph()
         {
             KnowledgeBaseBuilder builder = new KnowledgeBaseBuilder();
             Graph a = builder.AddGraph("A");
@@ -185,7 +185,30 @@ namespace Ac.Knowledge.Tests
             Node inA = builder.KnowledgeBase.AddNode(a.Id, "InA", null);
 
             AssertRejected(DomainError.EntryNodeNotInGraph, () => builder.KnowledgeBase.SetEntryNode(b.Id, inA.Id));
-            AssertRejected(DomainError.EntryNodeAlreadySet, () => builder.KnowledgeBase.SetEntryNode(a.Id, inA.Id));
+        }
+
+        [Fact]
+        public void Entry_node_can_change_while_nothing_depends_on_it()
+        {
+            KnowledgeBaseBuilder builder = new KnowledgeBaseBuilder();
+            Graph a = builder.AddGraph("A");
+            Node other = builder.KnowledgeBase.AddNode(a.Id, "Other", null);
+
+            Graph updated = builder.KnowledgeBase.SetEntryNode(a.Id, other.Id);
+
+            Assert.Equal(other.Id, updated.EntryNodeId);
+        }
+
+        [Fact]
+        public void Entry_node_cannot_change_while_an_IS_A_link_uses_it()
+        {
+            KnowledgeBaseBuilder builder = new KnowledgeBaseBuilder();
+            Graph human = builder.AddGraph("Human");
+            Graph vanGogh = builder.AddGraph("Van Gogh");
+            builder.AddInheritance(vanGogh, human);
+            Node other = builder.KnowledgeBase.AddNode(human.Id, "Other", null);
+
+            AssertRejected(DomainError.EntryNodeInUse, () => builder.KnowledgeBase.SetEntryNode(human.Id, other.Id));
         }
 
         [Fact]

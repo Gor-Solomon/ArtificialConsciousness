@@ -10,8 +10,9 @@ namespace Ac.Knowledge.Aggregates
 {
     /// <summary>
     /// Aggregate root of the Knowledge context: the in-memory semantic network.
-    /// Every mutation is validated, so a <see cref="KnowledgeBase"/> can never hold a state the ADRs forbid.
-    /// Ids are assigned sequentially, like the identity columns of the 2019 schema.
+    /// Every mutation is validated, so a <see cref="KnowledgeBase"/> can never hold a state the ADRs forbid:
+    /// a mutation that fails changes nothing. New ids are assigned sequentially after the highest existing
+    /// id, like the identity columns of the 2019 schema.
     /// </summary>
     public sealed class KnowledgeBase
     {
@@ -19,7 +20,7 @@ namespace Ac.Knowledge.Aggregates
         private readonly Dictionary<ConnectionTypeId, ConnectionType> _connectionTypes = new Dictionary<ConnectionTypeId, ConnectionType>();
         private readonly Dictionary<GraphId, Graph> _graphs = new Dictionary<GraphId, Graph>();
         private readonly Dictionary<NodeId, Node> _nodes = new Dictionary<NodeId, Node>();
-        private readonly Dictionary<ConnectionId, Connection> _connections = new Dictionary<ConnectionId, Connection>();
+        private readonly SortedDictionary<ConnectionId, Connection> _connections = new SortedDictionary<ConnectionId, Connection>(new ConnectionIdComparer());
         private readonly Dictionary<NodeId, List<Connection>> _connectionsByNode = new Dictionary<NodeId, List<Connection>>();
 
         private int _nextConnectionTypeId = 1;
@@ -37,6 +38,7 @@ namespace Ac.Knowledge.Aggregates
             get { return _nodes.Values; }
         }
 
+        /// <summary>All connections, in id order.</summary>
         public IReadOnlyCollection<Connection> Connections
         {
             get { return _connections.Values; }
@@ -61,6 +63,59 @@ namespace Ac.Knowledge.Aggregates
                 knowledgeBase.AddAttribute(attribute);
             }
 
+            return knowledgeBase;
+        }
+
+        /// <summary>
+        /// Rebuilds a knowledge base from stored rows, keeping their ids. Every row goes through the same
+        /// validation as a new one, so stored data that breaks a rule is reported, not loaded.
+        /// </summary>
+        public static KnowledgeBase Restore(
+            IEnumerable<AttributeDescription> attributes,
+            IEnumerable<ConnectionType> connectionTypes,
+            IEnumerable<Graph> graphs,
+            IEnumerable<Node> nodes,
+            IEnumerable<Connection> connections)
+        {
+            ArgumentNullException.ThrowIfNull(attributes);
+            ArgumentNullException.ThrowIfNull(connectionTypes);
+            ArgumentNullException.ThrowIfNull(graphs);
+            ArgumentNullException.ThrowIfNull(nodes);
+            ArgumentNullException.ThrowIfNull(connections);
+
+            KnowledgeBase knowledgeBase = new KnowledgeBase();
+
+            foreach (AttributeDescription attribute in attributes)
+            {
+                knowledgeBase.AddAttribute(attribute);
+            }
+
+            foreach (ConnectionType connectionType in connectionTypes)
+            {
+                knowledgeBase.RestoreConnectionType(connectionType);
+            }
+
+            // Graphs and nodes refer to each other, so graphs go in without entry nodes first.
+            List<Graph> graphList = graphs.ToList();
+            foreach (Graph graph in graphList)
+            {
+                knowledgeBase.RestoreGraph(graph.WithoutEntryNode());
+            }
+
+            foreach (Node node in nodes)
+            {
+                knowledgeBase.RestoreNode(node);
+            }
+
+            foreach (Graph graph in graphList)
+            {
+                if (graph.EntryNodeId.HasValue)
+                {
+                    knowledgeBase.SetEntryNode(graph.Id, graph.EntryNodeId.Value);
+                }
+            }
+
+            knowledgeBase.RestoreConnections(connections);
             return knowledgeBase;
         }
 
@@ -106,6 +161,16 @@ namespace Ac.Knowledge.Aggregates
             throw new DomainException(DomainError.UnknownConnectionType, "Unknown connection type id " + id + ".");
         }
 
+        public AttributeDescription GetAttribute(AttributeId id)
+        {
+            if (_attributes.TryGetValue(id, out AttributeDescription? attribute))
+            {
+                return attribute;
+            }
+
+            throw new DomainException(DomainError.UnknownAttribute, "Unknown attribute id " + id + ".");
+        }
+
         /// <summary>Finds a graph by name, ignoring case. Returns null when there is none.</summary>
         public Graph? FindGraph(string name)
         {
@@ -134,6 +199,20 @@ namespace Ac.Knowledge.Aggregates
             return null;
         }
 
+        /// <summary>Finds an attribute by name, ignoring case. Returns null when there is none.</summary>
+        public AttributeDescription? FindAttribute(string name)
+        {
+            foreach (AttributeDescription attribute in _attributes.Values)
+            {
+                if (string.Equals(attribute.Name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return attribute;
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>The graph whose entry node is <paramref name="nodeId"/>, or null.</summary>
         public Graph? FindGraphEnteredBy(NodeId nodeId)
         {
@@ -148,6 +227,23 @@ namespace Ac.Knowledge.Aggregates
             return null;
         }
 
+        /// <summary>The nodes that belong to a graph.</summary>
+        public IReadOnlyList<Node> GetNodesOfGraph(GraphId graphId)
+        {
+            return _nodes.Values.Where(node => node.GraphId == graphId).ToList();
+        }
+
+        /// <summary>Every connection that starts or ends at the node.</summary>
+        public IReadOnlyList<Connection> GetConnectionsOfNode(NodeId nodeId)
+        {
+            if (_connectionsByNode.TryGetValue(nodeId, out List<Connection>? connections))
+            {
+                return connections.ToList();
+            }
+
+            return new List<Connection>();
+        }
+
         /// <summary>
         /// Every usable direction leaving <paramref name="nodeId"/>, in connection-id order so that
         /// traversal is deterministic. Directions typed "None" do not exist (ADR 0002).
@@ -159,7 +255,7 @@ namespace Ac.Knowledge.Aggregates
                 yield break;
             }
 
-            foreach (Connection connection in connections)
+            foreach (Connection connection in connections.OrderBy(c => c.Id.Value))
             {
                 if (connection.NodeAId == nodeId)
                 {
@@ -248,35 +344,68 @@ namespace Ac.Knowledge.Aggregates
 
         #endregion
 
-        #region Mutations
+        #region Attributes
 
+        /// <summary>Adds an attribute with a given id. Used for the built-in attributes and when restoring.</summary>
         public AttributeDescription AddAttribute(AttributeDescription attribute)
         {
             ArgumentNullException.ThrowIfNull(attribute);
 
-            foreach (AttributeDescription existing in _attributes.Values)
+            if (_attributes.ContainsKey(attribute.Id))
             {
-                if (string.Equals(existing.Name, attribute.Name, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new DomainException(DomainError.DuplicateName, "Attribute '" + attribute.Name + "' already exists.");
-                }
+                throw new DomainException(DomainError.DuplicateId, "Attribute id " + attribute.Id + " already exists.");
             }
 
+            RequireUniqueAttributeName(attribute.Name, null);
             _attributes.Add(attribute.Id, attribute);
             return attribute;
         }
+
+        /// <summary>Adds a user-defined attribute. Its id follows the highest existing one.</summary>
+        public AttributeDescription AddAttribute(string name, string? description)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+            int nextId = _attributes.Count == 0 ? 1 : _attributes.Keys.Max(id => id.Value) + 1;
+            return AddAttribute(new AttributeDescription(new AttributeId(nextId), name, description));
+        }
+
+        public AttributeDescription UpdateAttribute(AttributeId id, string name, string? description)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+            AttributeDescription attribute = GetAttribute(id);
+            RequireNotBuiltIn(id);
+            RequireUniqueAttributeName(name, id);
+
+            AttributeDescription updated = attribute.WithDetails(name, description);
+            _attributes[id] = updated;
+            return updated;
+        }
+
+        public void RemoveAttribute(AttributeId id)
+        {
+            AttributeDescription attribute = GetAttribute(id);
+            RequireNotBuiltIn(id);
+
+            bool inUse = _nodes.Values.Any(node => node.AttributeIds.Contains(id))
+                || _connectionTypes.Values.Any(type => type.AttributeIds.Contains(id));
+            if (inUse)
+            {
+                throw new DomainException(DomainError.AttributeInUse, "Attribute '" + attribute.Name + "' is still used by a node or a connection type.");
+            }
+
+            _attributes.Remove(id);
+        }
+
+        #endregion
+
+        #region Connection types
 
         public ConnectionType AddConnectionType(string name, string? rule, params AttributeId[] attributeIds)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
             ArgumentNullException.ThrowIfNull(attributeIds);
-
-            if (FindConnectionType(name) != null)
-            {
-                throw new DomainException(DomainError.DuplicateName, "Connection type '" + name + "' already exists.");
-            }
-
-            RequireKnownAttributes(attributeIds);
 
             ConnectionType connectionType = new ConnectionType(
                 new ConnectionTypeId(_nextConnectionTypeId),
@@ -284,40 +413,78 @@ namespace Ac.Knowledge.Aggregates
                 rule,
                 new HashSet<AttributeId>(attributeIds));
 
-            _nextConnectionTypeId++;
-            _connectionTypes.Add(connectionType.Id, connectionType);
+            RestoreConnectionType(connectionType);
             return connectionType;
         }
+
+        /// <summary>
+        /// Changes a connection type. A type in use may be renamed, but not into or out of IS A or None:
+        /// that would silently change what every existing connection of that type means.
+        /// </summary>
+        public ConnectionType UpdateConnectionType(ConnectionTypeId id, string name, string? rule, IEnumerable<AttributeId> attributeIds)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            ArgumentNullException.ThrowIfNull(attributeIds);
+
+            ConnectionType existing = GetConnectionType(id);
+            List<AttributeId> attributeList = attributeIds.ToList();
+            RequireUniqueConnectionTypeName(name, id);
+            RequireKnownAttributes(attributeList);
+
+            ConnectionType updated = existing.WithDetails(name, rule, new HashSet<AttributeId>(attributeList));
+            bool kindChanges = updated.IsInheritance != existing.IsInheritance || updated.IsNone != existing.IsNone;
+            if (kindChanges && IsConnectionTypeUsed(id))
+            {
+                throw new DomainException(
+                    DomainError.ConnectionTypeInUse,
+                    "Connection type '" + existing.Name + "' is in use; it cannot become or stop being IS A or None.");
+            }
+
+            _connectionTypes[id] = updated;
+            return updated;
+        }
+
+        public void RemoveConnectionType(ConnectionTypeId id)
+        {
+            ConnectionType connectionType = GetConnectionType(id);
+            if (IsConnectionTypeUsed(id))
+            {
+                throw new DomainException(DomainError.ConnectionTypeInUse, "Connection type '" + connectionType.Name + "' is used by a connection.");
+            }
+
+            _connectionTypes.Remove(id);
+        }
+
+        #endregion
+
+        #region Graphs
 
         public Graph AddGraph(string name, string? description, bool isAbstract)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-            if (FindGraph(name) != null)
-            {
-                throw new DomainException(DomainError.DuplicateName, "Graph '" + name + "' already exists.");
-            }
-
             Graph graph = new Graph(new GraphId(_nextGraphId), name, description, isAbstract, entryNodeId: null);
-            _nextGraphId++;
-            _graphs.Add(graph.Id, graph);
+            RestoreGraph(graph);
             return graph;
         }
 
-        public Node AddNode(GraphId graphId, string name, string? data, params AttributeId[] attributeIds)
+        public Graph UpdateGraph(GraphId id, string name, string? description, bool isAbstract)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);
-            ArgumentNullException.ThrowIfNull(attributeIds);
 
-            GetGraph(graphId);
-            RequireKnownAttributes(attributeIds);
+            Graph graph = GetGraph(id);
+            RequireUniqueGraphName(name, id);
 
-            Node node = new Node(new NodeId(_nextNodeId), name, graphId, data, new HashSet<AttributeId>(attributeIds));
-            _nextNodeId++;
-            _nodes.Add(node.Id, node);
-            return node;
+            Graph updated = graph.WithDetails(name, description, isAbstract);
+            _graphs[id] = updated;
+            return updated;
         }
 
+        /// <summary>
+        /// Sets or changes the entry node. A change is refused while the current entry node carries an IS A
+        /// link or a link from outside its graph: those links stand for the graph, and moving the entry node
+        /// would silently re-point them (ADR 0005).
+        /// </summary>
         public Graph SetEntryNode(GraphId graphId, NodeId nodeId)
         {
             Graph graph = GetGraph(graphId);
@@ -328,18 +495,87 @@ namespace Ac.Knowledge.Aggregates
                 throw new DomainException(DomainError.EntryNodeNotInGraph, nodeId + " does not belong to graph '" + graph.Name + "'.");
             }
 
-            if (graph.EntryNodeId.HasValue && graph.EntryNodeId.Value != nodeId)
+            if (graph.EntryNodeId.HasValue && graph.EntryNodeId.Value != nodeId && IsEntryNodeInUse(graph))
             {
-                // Changing the entry node would silently re-point every IS A link into this graph.
                 throw new DomainException(
-                    DomainError.EntryNodeAlreadySet,
-                    "Graph '" + graph.Name + "' already has entry node " + graph.EntryNodeId.Value + ".");
+                    DomainError.EntryNodeInUse,
+                    "The entry node of '" + graph.Name + "' carries IS A or cross-graph links; remove them before changing it.");
             }
 
             Graph updated = graph.WithEntryNode(nodeId);
             _graphs[graphId] = updated;
             return updated;
         }
+
+        /// <summary>Removes an empty graph. A graph that still has nodes or connections is refused, as in 2019.</summary>
+        public void RemoveGraph(GraphId id)
+        {
+            Graph graph = GetGraph(id);
+
+            bool hasContent = _nodes.Values.Any(node => node.GraphId == id)
+                || _connections.Values.Any(connection => connection.GraphId == id);
+            if (hasContent)
+            {
+                throw new DomainException(DomainError.GraphNotEmpty, "Graph '" + graph.Name + "' still has nodes or connections.");
+            }
+
+            _graphs.Remove(id);
+        }
+
+        #endregion
+
+        #region Nodes
+
+        public Node AddNode(GraphId graphId, string name, string? data, params AttributeId[] attributeIds)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            ArgumentNullException.ThrowIfNull(attributeIds);
+
+            Node node = new Node(new NodeId(_nextNodeId), name, graphId, data, new HashSet<AttributeId>(attributeIds));
+            RestoreNode(node);
+            return node;
+        }
+
+        public Node UpdateNode(NodeId id, string name, string? data, IEnumerable<AttributeId> attributeIds)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(name);
+            ArgumentNullException.ThrowIfNull(attributeIds);
+
+            Node node = GetNode(id);
+            List<AttributeId> attributeList = attributeIds.ToList();
+            RequireKnownAttributes(attributeList);
+
+            Node updated = node.WithDetails(name, data, new HashSet<AttributeId>(attributeList));
+            _nodes[id] = updated;
+            return updated;
+        }
+
+        /// <summary>
+        /// Removes a node that has no connections, as in 2019. If it was its graph's entry node,
+        /// the graph is left without one.
+        /// </summary>
+        public void RemoveNode(NodeId id)
+        {
+            Node node = GetNode(id);
+
+            if (GetConnectionsOfNode(id).Count > 0)
+            {
+                throw new DomainException(DomainError.NodeHasConnections, "Node '" + node.Name + "' still has connections.");
+            }
+
+            Graph graph = GetGraph(node.GraphId);
+            if (graph.EntryNodeId == id)
+            {
+                _graphs[graph.Id] = graph.WithoutEntryNode();
+            }
+
+            _nodes.Remove(id);
+            _connectionsByNode.Remove(id);
+        }
+
+        #endregion
+
+        #region Connections
 
         /// <summary>Adds a connection after checking every rule in ADRs 0001 to 0003 and 0005.</summary>
         public Connection AddConnection(
@@ -350,16 +586,96 @@ namespace Ac.Knowledge.Aggregates
             GraphId? graphId,
             ConnectionId? overridesId)
         {
-            ArgumentNullException.ThrowIfNull(aToB);
-            ArgumentNullException.ThrowIfNull(bToA);
+            Connection connection = new Connection(new ConnectionId(_nextConnectionId), nodeAId, nodeBId, aToB, bToA, overridesId, graphId);
+            InsertConnection(connection);
+            return connection;
+        }
 
-            Node nodeA = GetNode(nodeAId);
-            Node nodeB = GetNode(nodeBId);
-            ConnectionType typeAToB = GetConnectionType(aToB.TypeId);
-            ConnectionType typeBToA = GetConnectionType(bToA.TypeId);
-            if (graphId.HasValue)
+        /// <summary>
+        /// Replaces a connection, keeping its id. The new version must pass every rule, and no other
+        /// connection may be left broken by the change; otherwise the old version stays.
+        /// </summary>
+        public Connection UpdateConnection(
+            ConnectionId id,
+            NodeId nodeAId,
+            NodeId nodeBId,
+            Direction aToB,
+            Direction bToA,
+            GraphId? graphId,
+            ConnectionId? overridesId)
+        {
+            Connection existing = GetConnection(id);
+            Connection updated = new Connection(id, nodeAId, nodeBId, aToB, bToA, overridesId, graphId);
+
+            DetachConnection(existing);
+            try
             {
-                GetGraph(graphId.Value);
+                InsertConnection(updated);
+                RequireOverridesStillValid();
+            }
+            catch (DomainException)
+            {
+                if (_connections.ContainsKey(id))
+                {
+                    DetachConnection(updated);
+                }
+
+                AttachConnection(existing);
+                throw;
+            }
+
+            return updated;
+        }
+
+        /// <summary>
+        /// Removes a connection. Refused while another connection overrides it, or when it is an IS A link
+        /// that an override below it depends on.
+        /// </summary>
+        public void RemoveConnection(ConnectionId id)
+        {
+            Connection connection = GetConnection(id);
+
+            foreach (Connection other in _connections.Values)
+            {
+                if (other.OverridesId == id)
+                {
+                    throw new DomainException(DomainError.ConnectionIsOverridden, id + " is overridden by " + other.Id + "; remove that first.");
+                }
+            }
+
+            DetachConnection(connection);
+            try
+            {
+                RequireOverridesStillValid();
+            }
+            catch (DomainException exception)
+            {
+                AttachConnection(connection);
+                throw new DomainException(DomainError.InheritanceInUse, id + " is an IS A link that overrides depend on. " + exception.Message);
+            }
+        }
+
+        #endregion
+
+        #region Validation
+
+        private void InsertConnection(Connection connection)
+        {
+            ArgumentNullException.ThrowIfNull(connection.AToB);
+            ArgumentNullException.ThrowIfNull(connection.BToA);
+
+            if (_connections.ContainsKey(connection.Id))
+            {
+                throw new DomainException(DomainError.DuplicateId, "Connection id " + connection.Id + " already exists.");
+            }
+
+            Node nodeA = GetNode(connection.NodeAId);
+            Node nodeB = GetNode(connection.NodeBId);
+            ConnectionType typeAToB = GetConnectionType(connection.AToB.TypeId);
+            ConnectionType typeBToA = GetConnectionType(connection.BToA.TypeId);
+            if (connection.GraphId.HasValue)
+            {
+                GetGraph(connection.GraphId.Value);
             }
 
             if (typeAToB.IsNone && typeBToA.IsNone)
@@ -378,28 +694,15 @@ namespace Ac.Knowledge.Aggregates
                 RequireValidInheritance(nodeB, nodeA);
             }
 
-            RequireEndpointsAllowed(nodeA, nodeB, graphId);
+            RequireEndpointsAllowed(nodeA, nodeB, connection.GraphId);
 
-            if (overridesId.HasValue)
+            if (connection.OverridesId.HasValue)
             {
-                RequireValidOverride(graphId, overridesId.Value);
+                RequireValidOverride(connection.GraphId, connection.OverridesId.Value);
             }
 
-            Connection connection = new Connection(new ConnectionId(_nextConnectionId), nodeAId, nodeBId, aToB, bToA, overridesId, graphId);
-            _nextConnectionId++;
-            _connections.Add(connection.Id, connection);
-            IndexByNode(nodeAId, connection);
-            if (nodeBId != nodeAId)
-            {
-                IndexByNode(nodeBId, connection);
-            }
-
-            return connection;
+            AttachConnection(connection);
         }
-
-        #endregion
-
-        #region Validation
 
         /// <summary>
         /// ADR 0002: an endpoint either belongs to the connection's graph or is the entry node of its own
@@ -477,9 +780,7 @@ namespace Ac.Knowledge.Aggregates
             }
 
             Graph graph = GetGraph(graphId.Value);
-            bool baseIsInAncestor = baseConnection.GraphId.HasValue
-                && GetAncestors(graph.Id).Any(ancestor => ancestor.Graph.Id == baseConnection.GraphId.Value);
-            if (!baseIsInAncestor)
+            if (!IsInStrictAncestor(graph.Id, baseConnection))
             {
                 throw new DomainException(
                     DomainError.OverrideTargetNotInAncestor,
@@ -497,6 +798,95 @@ namespace Ac.Knowledge.Aggregates
             }
         }
 
+        /// <summary>After a connection is changed or removed, every override must still point into an ancestor.</summary>
+        private void RequireOverridesStillValid()
+        {
+            foreach (Connection connection in _connections.Values)
+            {
+                if (!connection.OverridesId.HasValue)
+                {
+                    continue;
+                }
+
+                bool valid = connection.GraphId.HasValue
+                    && _connections.TryGetValue(connection.OverridesId.Value, out Connection? baseConnection)
+                    && IsInStrictAncestor(connection.GraphId.Value, baseConnection);
+                if (!valid)
+                {
+                    throw new DomainException(
+                        DomainError.OverrideTargetNotInAncestor,
+                        connection.Id + " would override " + connection.OverridesId.Value + ", which would no longer be inherited.");
+                }
+            }
+        }
+
+        private bool IsInStrictAncestor(GraphId graphId, Connection baseConnection)
+        {
+            if (!baseConnection.GraphId.HasValue)
+            {
+                return false;
+            }
+
+            GraphId baseGraphId = baseConnection.GraphId.Value;
+            return GetAncestors(graphId).Any(ancestor => ancestor.Graph.Id == baseGraphId);
+        }
+
+        private bool IsEntryNodeInUse(Graph graph)
+        {
+            NodeId entry = graph.EntryNodeId!.Value;
+            foreach (Connection connection in GetConnectionsOfNode(entry))
+            {
+                bool inheritance = GetConnectionType(connection.AToB.TypeId).IsInheritance
+                    || GetConnectionType(connection.BToA.TypeId).IsInheritance;
+                if (inheritance || connection.GraphId != graph.Id)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsConnectionTypeUsed(ConnectionTypeId id)
+        {
+            return _connections.Values.Any(connection => connection.AToB.TypeId == id || connection.BToA.TypeId == id);
+        }
+
+        private void RequireUniqueAttributeName(string name, AttributeId? exceptId)
+        {
+            AttributeDescription? existing = FindAttribute(name);
+            if (existing != null && existing.Id != exceptId)
+            {
+                throw new DomainException(DomainError.DuplicateName, "Attribute '" + name + "' already exists.");
+            }
+        }
+
+        private void RequireUniqueConnectionTypeName(string name, ConnectionTypeId? exceptId)
+        {
+            ConnectionType? existing = FindConnectionType(name);
+            if (existing != null && existing.Id != exceptId)
+            {
+                throw new DomainException(DomainError.DuplicateName, "Connection type '" + name + "' already exists.");
+            }
+        }
+
+        private void RequireUniqueGraphName(string name, GraphId? exceptId)
+        {
+            Graph? existing = FindGraph(name);
+            if (existing != null && existing.Id != exceptId)
+            {
+                throw new DomainException(DomainError.DuplicateName, "Graph '" + name + "' already exists.");
+            }
+        }
+
+        private static void RequireNotBuiltIn(AttributeId id)
+        {
+            if (BuiltInAttributes.IsBuiltIn(id))
+            {
+                throw new DomainException(DomainError.BuiltInAttributeReadOnly, "Built-in attribute " + id + " is part of the 2019 data contract and cannot be changed.");
+            }
+        }
+
         private void RequireKnownAttributes(IEnumerable<AttributeId> attributeIds)
         {
             foreach (AttributeId attributeId in attributeIds)
@@ -506,6 +896,98 @@ namespace Ac.Knowledge.Aggregates
                     throw new DomainException(DomainError.UnknownAttribute, "Unknown attribute id " + attributeId + ".");
                 }
             }
+        }
+
+        #endregion
+
+        #region Insertion with known ids
+
+        private void RestoreConnectionType(ConnectionType connectionType)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(connectionType.Name);
+
+            if (_connectionTypes.ContainsKey(connectionType.Id))
+            {
+                throw new DomainException(DomainError.DuplicateId, "Connection type id " + connectionType.Id + " already exists.");
+            }
+
+            RequireUniqueConnectionTypeName(connectionType.Name, null);
+            RequireKnownAttributes(connectionType.AttributeIds);
+
+            _connectionTypes.Add(connectionType.Id, connectionType);
+            _nextConnectionTypeId = Math.Max(_nextConnectionTypeId, connectionType.Id.Value + 1);
+        }
+
+        private void RestoreGraph(Graph graph)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(graph.Name);
+
+            if (_graphs.ContainsKey(graph.Id))
+            {
+                throw new DomainException(DomainError.DuplicateId, "Graph id " + graph.Id + " already exists.");
+            }
+
+            RequireUniqueGraphName(graph.Name, null);
+
+            _graphs.Add(graph.Id, graph);
+            _nextGraphId = Math.Max(_nextGraphId, graph.Id.Value + 1);
+        }
+
+        private void RestoreNode(Node node)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(node.Name);
+
+            if (_nodes.ContainsKey(node.Id))
+            {
+                throw new DomainException(DomainError.DuplicateId, "Node id " + node.Id + " already exists.");
+            }
+
+            GetGraph(node.GraphId);
+            RequireKnownAttributes(node.AttributeIds);
+
+            _nodes.Add(node.Id, node);
+            _nextNodeId = Math.Max(_nextNodeId, node.Id.Value + 1);
+        }
+
+        /// <summary>
+        /// Inserts stored connections in an order that satisfies their dependencies: IS A links first,
+        /// then plain connections, then overrides once the connection they replace is present.
+        /// </summary>
+        private void RestoreConnections(IEnumerable<Connection> connections)
+        {
+            List<Connection> pending = connections.OrderBy(c => c.Id.Value).ToList();
+
+            List<Connection> inheritance = pending.Where(IsInheritanceConnection).ToList();
+            foreach (Connection connection in inheritance)
+            {
+                InsertConnection(connection);
+                pending.Remove(connection);
+            }
+
+            while (pending.Count > 0)
+            {
+                List<Connection> ready = pending
+                    .Where(c => !c.OverridesId.HasValue || _connections.ContainsKey(c.OverridesId.Value))
+                    .ToList();
+
+                if (ready.Count == 0)
+                {
+                    // Nothing can go in: insert the first one anyway so its rule violation is reported.
+                    ready.Add(pending[0]);
+                }
+
+                foreach (Connection connection in ready)
+                {
+                    InsertConnection(connection);
+                    pending.Remove(connection);
+                }
+            }
+        }
+
+        private bool IsInheritanceConnection(Connection connection)
+        {
+            return GetConnectionType(connection.AToB.TypeId).IsInheritance
+                || GetConnectionType(connection.BToA.TypeId).IsInheritance;
         }
 
         #endregion
@@ -531,6 +1013,24 @@ namespace Ac.Knowledge.Aggregates
             return new Edge(connection, from, to, type, direction.Weight);
         }
 
+        private void AttachConnection(Connection connection)
+        {
+            _connections.Add(connection.Id, connection);
+            _nextConnectionId = Math.Max(_nextConnectionId, connection.Id.Value + 1);
+            IndexByNode(connection.NodeAId, connection);
+            if (connection.NodeBId != connection.NodeAId)
+            {
+                IndexByNode(connection.NodeBId, connection);
+            }
+        }
+
+        private void DetachConnection(Connection connection)
+        {
+            _connections.Remove(connection.Id);
+            UnindexByNode(connection.NodeAId, connection.Id);
+            UnindexByNode(connection.NodeBId, connection.Id);
+        }
+
         private void IndexByNode(NodeId nodeId, Connection connection)
         {
             if (!_connectionsByNode.TryGetValue(nodeId, out List<Connection>? connections))
@@ -540,6 +1040,14 @@ namespace Ac.Knowledge.Aggregates
             }
 
             connections.Add(connection);
+        }
+
+        private void UnindexByNode(NodeId nodeId, ConnectionId connectionId)
+        {
+            if (_connectionsByNode.TryGetValue(nodeId, out List<Connection>? connections))
+            {
+                connections.RemoveAll(c => c.Id == connectionId);
+            }
         }
 
         #endregion
