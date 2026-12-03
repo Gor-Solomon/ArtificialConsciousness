@@ -56,7 +56,7 @@
     </LinearGradientBrush>
 
     <!--Buttons-->
-    <Style x:Key="base-button-style" TargetType="{x:Type Button}" BasedOn="{StaticResource MetroButton}">
+    <Style x:Key="base-button-style" TargetType="{x:Type Button}" BasedOn="{StaticResource MahApps.Styles.Button}">
         <Style.Setters >
             <Setter Property="Margin" Value="5" />
             <Setter Property="Height" Value="27" />
@@ -177,14 +177,14 @@
 
     <!--Text Boxs-->
 
-    <Style x:Key="base-text-box-style" TargetType="{x:Type TextBox}" BasedOn="{StaticResource MetroTextBox}">
+    <Style x:Key="base-text-box-style" TargetType="{x:Type TextBox}" BasedOn="{StaticResource MahApps.Styles.TextBox}">
         <Setter Property="Height" Value="25" />
         <Setter Property="MinWidth" Value="120" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
         <Setter Property="Padding" Value="4 0" />
     </Style>
 
-    <Style x:Key="base-multiline-text-box-style" BasedOn="{StaticResource MetroTextBox}" TargetType="{x:Type TextBox}">
+    <Style x:Key="base-multiline-text-box-style" BasedOn="{StaticResource MahApps.Styles.TextBox}" TargetType="{x:Type TextBox}">
         <Setter Property="MinHeight" Value="25" />
         <Setter Property="MinWidth" Value="120" />
         <Setter Property="Padding" Value="4" />
@@ -226,7 +226,7 @@
             <EventTrigger RoutedEvent="Ellipse.Loaded" >
                 <BeginStoryboard>
                     <Storyboard>
-                        <ColorAnimation To="{StaticResource AccentColor4}" 
+                        <ColorAnimation To="{StaticResource MahApps.Colors.Accent4}" 
                                         AutoReverse="True"
                                         RepeatBehavior="Forever"
                                         Storyboard.TargetProperty="(Ellipse.Fill).(SolidColorBrush.Color)"  
