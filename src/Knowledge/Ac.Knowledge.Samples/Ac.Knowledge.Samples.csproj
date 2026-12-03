@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ready-made knowledge bases: the thesis example and a small builder for hand-made graphs. Used by the CLI and the tests. -->
+  <PropertyGroup>
+    <RootNamespace>Ac.Knowledge.Samples</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Ac.Knowledge/Ac.Knowledge.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Bounded context: Reasoning.
+    Deterministic, side-effect-free queries over the Knowledge context. Every answer carries its derivation.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Ac.Reasoning</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge/Ac.Knowledge.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Host: the "ac" command-line tool. Wires the bounded contexts together; holds no domain logic. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ac</AssemblyName>
+    <RootNamespace>Ac.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge/Ac.Knowledge.csproj" />
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge.Samples/Ac.Knowledge.Samples.csproj" />
+    <ProjectReference Include="../../Reasoning/Ac.Reasoning/Ac.Reasoning.csproj" />
+  </ItemGroup>
+</Project>

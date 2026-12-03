@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Bounded context: Knowledge.
+    The semantic network itself (graphs, nodes, connections, types, attributes) and the rules that keep it valid.
+    No package references, by design: the domain depends on nothing.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Ac.Knowledge</RootNamespace>
+  </PropertyGroup>
+</Project>
