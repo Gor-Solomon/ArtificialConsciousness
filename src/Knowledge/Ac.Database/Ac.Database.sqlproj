@@ -13,5 +13,12 @@
     <DefaultCollation>SQL_Latin1_General_CP1_CI_AS</DefaultCollation>
     <CompatibilityMode>150</CompatibilityMode>
     <TreatTSqlWarningsAsErrors>True</TreatTSqlWarningsAsErrors>
+    <!--
+      Run the SQL build tasks in their own MSBuild process. Inside Visual Studio, its SQL tools extension has usually
+      loaded an older copy of Microsoft.Data.Tools.Schema.Tasks.Sql (same assembly identity, 170.0.0.0), and .NET
+      Framework then hands that copy to this project instead of the package's, which fails with MSB4064 "PreplanItem
+      parameter is not supported". "dotnet build" already does this by default.
+    -->
+    <UseTaskHostFactory>true</UseTaskHostFactory>
   </PropertyGroup>
 </Project>
