@@ -31,6 +31,7 @@ One solution, `ArtificialConsciousness.sln`, organised by bounded context:
 | `src/Knowledge/Ac.Knowledge.Samples` | The thesis example: Human and Van Gogh |
 | `src/Reasoning/Ac.Reasoning` | Answers questions by walking the graph, with a derivation for each answer; derived relations; the rule language |
 | `src/Evaluation/Ac.Evaluation` | Loads a benchmark, answers it, scores it |
+| `src/Agents/Ac.Agents` | Language-model agents over the kernel: the tool loop, with every step, tool call and limit recorded ([ADR 0008](docs/adr/0008-hand-written-agent-loop.md)) |
 | `evals/benchmark/v0` | Benchmark v0: an invented world and 48 questions with the answer key |
 | `src/Hosts/Ac.Desktop`, `Ac.Desktop.ViewModels` | The WPF desktop app and its tested view models |
 | `src/Hosts/Ac.Cli` | The `ac` command-line tool |
