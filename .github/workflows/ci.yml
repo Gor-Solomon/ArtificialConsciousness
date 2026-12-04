@@ -16,18 +16,13 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
-      # The solution also holds the legacy .NET Framework / WPF projects, which cannot build on Linux,
-      # so CI builds and tests the .NET 10 projects directly.
+      # One solution: the kernel, both hosts, the database project and the tests. The WPF app cannot run on Linux,
+      # but it compiles (XAML included) with Windows targeting enabled; the database project builds its dacpac.
       - name: Build
-        run: dotnet build src/Hosts/Ac.Cli/Ac.Cli.csproj -c Release
-      # The WPF desktop app cannot run on Linux, but it compiles (XAML included) with Windows targeting enabled.
-      - name: Build the desktop app
-        run: dotnet build src/Hosts/Ac.Desktop/Ac.Desktop.csproj -c Release -p:EnableWindowsTargeting=true
+        run: dotnet build ArtificialConsciousness.sln -c Release -p:EnableWindowsTargeting=true
+      # Tests that need SQL Server LocalDB skip themselves on Linux.
       - name: Test
-        run: |
-          for p in tests/Knowledge/Ac.Knowledge.Tests tests/Knowledge/Ac.Knowledge.Persistence.Tests tests/Reasoning/Ac.Reasoning.Tests tests/Hosts/Ac.Desktop.ViewModels.Tests; do
-            dotnet test "$p" -c Release --collect:"XPlat Code Coverage" --results-directory ./coverage || exit 1
-          done
+        run: dotnet test ArtificialConsciousness.sln -c Release --no-build -p:EnableWindowsTargeting=true --collect:"XPlat Code Coverage" --results-directory ./coverage
       - name: Smoke test the CLI
         run: |
           out=$(dotnet run --project src/Hosts/Ac.Cli --no-build -c Release -- ask "ears of Van Gogh")

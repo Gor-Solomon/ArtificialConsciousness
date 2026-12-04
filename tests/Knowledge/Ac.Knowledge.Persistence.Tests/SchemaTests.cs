@@ -43,7 +43,7 @@ namespace Ac.Knowledge.Persistence.Tests
         /// <summary>Parses every CREATE TABLE in the database project's .sql files.</summary>
         private static List<string> ReadExpectedColumns()
         {
-            string sqlFolder = Path.Combine(RepositoryRoot(), "AC.Database");
+            string sqlFolder = Path.Combine(RepositoryRoot(), "src", "Knowledge", "Ac.Database");
             List<string> columns = new List<string>();
 
             foreach (string file in Directory.GetFiles(sqlFolder, "*.sql", SearchOption.AllDirectories))

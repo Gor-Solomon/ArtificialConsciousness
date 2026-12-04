@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.Build.Sql/2.4.0">
+  <!--
+    The ACDatabase schema of record: the seven 2019 tables in four schemas (attributes, connection, graph, node).
+    SDK-style (Microsoft.Build.Sql), so it builds with "dotnet build" on any OS and produces Ac.Database.dacpac.
+    Ac.Knowledge.Persistence maps these tables by hand; its SchemaTests compare the EF Core model with these files.
+    Target: SQL Server 2019 (the instance ACDatabase runs on). Moving to 2025 for vectors is decided in
+    docs/analysis/08 and would change DSP to Sql170.
+  -->
+  <PropertyGroup>
+    <Name>Ac.Database</Name>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql150DatabaseSchemaProvider</DSP>
+    <ModelCollation>1033, CI</ModelCollation>
+    <DefaultCollation>SQL_Latin1_General_CP1_CI_AS</DefaultCollation>
+    <CompatibilityMode>150</CompatibilityMode>
+    <TreatTSqlWarningsAsErrors>True</TreatTSqlWarningsAsErrors>
+  </PropertyGroup>
+</Project>

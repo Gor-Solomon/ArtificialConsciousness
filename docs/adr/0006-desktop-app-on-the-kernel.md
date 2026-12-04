@@ -36,7 +36,7 @@ Deliberate differences from the 2019 screens, each forced by a kernel rule or a 
 
 - Saving rewrites the database from the knowledge base each time. That is fine at today's size (tens of rows) and
   should be revisited, with change tracking, once the agents write in bulk.
-- The 2019 app is no longer needed to edit data. Phase 4 deletes it.
+- The 2019 app is no longer needed to edit data. Phase 4 deleted it; the tag `v0-2019` keeps it in Git history.
 
 ## Rejected
 

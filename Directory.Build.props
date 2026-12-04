@@ -1,6 +1,6 @@
 <Project>
-  <!-- Applies only to SDK-style projects, so the legacy 2019 projects are unaffected. -->
-  <PropertyGroup Condition="'$(UsingMicrosoftNETSdk)' == 'true'">
+  <!-- Settings for every C# project. The database project (.sqlproj) has its own SDK and settings. -->
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
