@@ -38,6 +38,15 @@ namespace Ac.Knowledge.ValueObjects
 
         public decimal Value { get; }
 
+        /// <summary>
+        /// The strength of following this direction and then <paramref name="next"/>: the product, scaled back to
+        /// 0-100 (ADR 0007). 80 then 50 is 40, so a chain is never stronger than its weakest link.
+        /// </summary>
+        public Weight Then(Weight next)
+        {
+            return new Weight(Value * next.Value / Max);
+        }
+
         public override string ToString()
         {
             return Value.ToString("0.#####", CultureInfo.InvariantCulture);

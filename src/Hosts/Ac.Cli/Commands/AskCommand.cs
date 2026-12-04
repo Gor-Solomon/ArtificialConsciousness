@@ -4,7 +4,9 @@ using Ac.Cli.Output;
 using Ac.Cli.Parsing;
 using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Entities;
+using Ac.Knowledge.Exceptions;
 using Ac.Reasoning.Answers;
+using Ac.Reasoning.Closure;
 using Ac.Reasoning.Services;
 
 namespace Ac.Cli.Commands
@@ -34,13 +36,17 @@ namespace Ac.Cli.Commands
                 return ExitCodes.UsageError;
             }
 
-            if (question.Kind == QuestionKind.IsA)
+            switch (question.Kind)
             {
-                AnswerIsA(question);
-            }
-            else
-            {
-                AnswerProperty(question);
+                case QuestionKind.IsA:
+                    AnswerIsA(question);
+                    break;
+                case QuestionKind.Relation:
+                    AnswerRelation(question);
+                    break;
+                default:
+                    AnswerProperty(question);
+                    break;
             }
 
             return ExitCodes.Success;
@@ -66,6 +72,45 @@ namespace Ac.Cli.Commands
             }
 
             _output.WriteLine(answer.Subject + " IS A " + answer.Target + ": " + (answer.Holds ? "yes" : "not derivable"));
+            DerivationWriter.Write(_output, answer.Derivation);
+        }
+
+        private void AnswerRelation(Question question)
+        {
+            Graph subject = GraphLookup.FindOrThrow(_knowledgeBase, question.Subject);
+            Graph other = GraphLookup.FindOrThrow(_knowledgeBase, question.Other!);
+            ConnectionType type = _knowledgeBase.FindConnectionType(question.Term)
+                ?? throw new DomainException(DomainError.UnknownConnectionType, "There is no connection type named '" + question.Term + "'.");
+            if (!subject.EntryNodeId.HasValue || !other.EntryNodeId.HasValue)
+            {
+                throw new DomainException(DomainError.UnknownNode, "Both graphs need an entry node to be related.");
+            }
+
+            RelationAnswer answer = _reasoner.Relates(subject.EntryNodeId.Value, type.Id, other.EntryNodeId.Value);
+            if (_json)
+            {
+                JsonOutput.Write(_output, new
+                {
+                    query = "related",
+                    from = answer.From,
+                    type = answer.Type,
+                    to = answer.To,
+                    holds = answer.Holds,
+                    origin = answer.Relation == null ? null : answer.Relation.Origin.ToString().ToUpperInvariant(),
+                    weight = answer.Relation == null ? (decimal?)null : answer.Relation.Weight.Value,
+                    derivation = DerivationWriter.ToJson(answer.Derivation),
+                });
+                return;
+            }
+
+            string verdict = "not derivable";
+            if (answer.Relation != null)
+            {
+                string origin = answer.Relation.Origin == RelationOrigin.Stored ? "stored" : "derived, " + answer.Relation.Origin.ToString().ToLowerInvariant();
+                verdict = "yes (" + origin + ", weight " + answer.Relation.Weight + ")";
+            }
+
+            _output.WriteLine(answer.From + " " + answer.Type + " " + answer.To + ": " + verdict);
             DerivationWriter.Write(_output, answer.Derivation);
         }
 

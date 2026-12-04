@@ -9,6 +9,8 @@ using Ac.Desktop.ViewModels.Shell;
 using Ac.Desktop.ViewModels.Workspace;
 using Ac.Knowledge.Persistence;
 using Ac.Knowledge.Persistence.Repositories;
+using Ac.Knowledge.Services;
+using Ac.Reasoning.Rules;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Ac.Desktop
@@ -21,6 +23,7 @@ namespace Ac.Desktop
             ServiceCollection services = new ServiceCollection();
 
             services.AddSingleton<IKnowledgeBaseRepository>(new KnowledgeBaseRepository(AcDatabase.CreateFactory(connectionString)));
+            services.AddSingleton<IConnectionRuleChecker, RuleChecker>();
             services.AddSingleton<KnowledgeWorkspace>();
             services.AddSingleton<IMessageService, MessageService>();
             services.AddSingleton<IDialogService, DialogService>();

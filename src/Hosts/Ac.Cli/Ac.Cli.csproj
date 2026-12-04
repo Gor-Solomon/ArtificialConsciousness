@@ -10,5 +10,6 @@
     <ProjectReference Include="../../Knowledge/Ac.Knowledge.Persistence/Ac.Knowledge.Persistence.csproj" />
     <ProjectReference Include="../../Knowledge/Ac.Knowledge.Samples/Ac.Knowledge.Samples.csproj" />
     <ProjectReference Include="../../Reasoning/Ac.Reasoning/Ac.Reasoning.csproj" />
+    <ProjectReference Include="../../Evaluation/Ac.Evaluation/Ac.Evaluation.csproj" />
   </ItemGroup>
 </Project>

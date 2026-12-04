@@ -7,6 +7,7 @@ using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Persistence;
 using Ac.Knowledge.Persistence.Repositories;
 using Ac.Knowledge.Samples;
+using Ac.Reasoning.Rules;
 
 namespace Ac.Cli.Commands
 {
@@ -44,6 +45,7 @@ namespace Ac.Cli.Commands
         {
             KnowledgeBaseRepository repository = new KnowledgeBaseRepository(AcDatabase.CreateFactory(_connectionString));
             KnowledgeBase knowledgeBase = await repository.LoadAsync(cancellationToken);
+            knowledgeBase.UseRuleChecker(new RuleChecker());
 
             if (knowledgeBase.FindGraph("Human") != null || knowledgeBase.FindGraph("Van Gogh") != null)
             {

@@ -4,6 +4,7 @@ using System.Linq;
 using Ac.Knowledge.Constants;
 using Ac.Knowledge.Entities;
 using Ac.Knowledge.Exceptions;
+using Ac.Knowledge.Services;
 using Ac.Knowledge.ValueObjects;
 
 namespace Ac.Knowledge.Aggregates
@@ -27,6 +28,8 @@ namespace Ac.Knowledge.Aggregates
         private int _nextGraphId = 1;
         private int _nextNodeId = 1;
         private int _nextConnectionId = 1;
+
+        private IConnectionRuleChecker? _ruleChecker;
 
         public IReadOnlyCollection<Graph> Graphs
         {
@@ -54,6 +57,12 @@ namespace Ac.Knowledge.Aggregates
             get { return _attributes.Values; }
         }
 
+        /// <summary>True once a rule checker is installed; until then a connection whose type has a rule is refused.</summary>
+        public bool ChecksRules
+        {
+            get { return _ruleChecker != null; }
+        }
+
         /// <summary>Creates a knowledge base that already holds the built-in attributes.</summary>
         public static KnowledgeBase CreateWithBuiltInAttributes()
         {
@@ -68,7 +77,9 @@ namespace Ac.Knowledge.Aggregates
 
         /// <summary>
         /// Rebuilds a knowledge base from stored rows, keeping their ids. Every row goes through the same
-        /// validation as a new one, so stored data that breaks a rule is reported, not loaded.
+        /// validation as a new one, so stored data that breaks a rule is reported, not loaded. Connection rules
+        /// (ADR 0004) are the exception: they depend on other data that may have changed since the row was written,
+        /// so stored connections are not refused for them. "ac check" reports those instead.
         /// </summary>
         public static KnowledgeBase Restore(
             IEnumerable<AttributeDescription> attributes,
@@ -125,7 +136,19 @@ namespace Ac.Knowledge.Aggregates
         /// </summary>
         public KnowledgeBase Copy()
         {
-            return Restore(Attributes, ConnectionTypes, Graphs, Nodes, Connections);
+            KnowledgeBase copy = Restore(Attributes, ConnectionTypes, Graphs, Nodes, Connections);
+            copy._ruleChecker = _ruleChecker;
+            return copy;
+        }
+
+        /// <summary>
+        /// Installs the checker for connection rules. From then on, new and changed connections must satisfy the
+        /// rule of their type, and a new or changed rule must parse. <see cref="Copy"/> keeps the checker.
+        /// </summary>
+        public void UseRuleChecker(IConnectionRuleChecker ruleChecker)
+        {
+            ArgumentNullException.ThrowIfNull(ruleChecker);
+            _ruleChecker = ruleChecker;
         }
 
         #region Lookups
@@ -426,6 +449,7 @@ namespace Ac.Knowledge.Aggregates
                 rule,
                 new HashSet<AttributeId>(attributeIds));
 
+            RequireRuleParses(name, rule);
             RestoreConnectionType(connectionType);
             return connectionType;
         }
@@ -445,6 +469,7 @@ namespace Ac.Knowledge.Aggregates
             RequireLength(rule, SchemaLimits.RuleLength, "Connection rule");
             RequireUniqueConnectionTypeName(name, id);
             RequireKnownAttributes(attributeList);
+            RequireRuleParses(name, rule);
 
             ConnectionType updated = existing.WithDetails(name, rule, new HashSet<AttributeId>(attributeList));
             bool kindChanges = updated.IsInheritance != existing.IsInheritance || updated.IsNone != existing.IsNone;
@@ -595,7 +620,7 @@ namespace Ac.Knowledge.Aggregates
 
         #region Connections
 
-        /// <summary>Adds a connection after checking every rule in ADRs 0001 to 0003 and 0005.</summary>
+        /// <summary>Adds a connection after checking ADRs 0001 to 0005, including the rule of its type (ADR 0004).</summary>
         public Connection AddConnection(
             NodeId nodeAId,
             NodeId nodeBId,
@@ -605,7 +630,7 @@ namespace Ac.Knowledge.Aggregates
             ConnectionId? overridesId)
         {
             Connection connection = new Connection(new ConnectionId(_nextConnectionId), nodeAId, nodeBId, aToB, bToA, overridesId, graphId);
-            InsertConnection(connection);
+            InsertConnection(connection, checkRules: true);
             return connection;
         }
 
@@ -628,7 +653,7 @@ namespace Ac.Knowledge.Aggregates
             DetachConnection(existing);
             try
             {
-                InsertConnection(updated);
+                InsertConnection(updated, checkRules: true);
                 RequireOverridesStillValid();
             }
             catch (DomainException)
@@ -677,7 +702,7 @@ namespace Ac.Knowledge.Aggregates
 
         #region Validation
 
-        private void InsertConnection(Connection connection)
+        private void InsertConnection(Connection connection, bool checkRules)
         {
             ArgumentNullException.ThrowIfNull(connection.AToB);
             ArgumentNullException.ThrowIfNull(connection.BToA);
@@ -719,6 +744,12 @@ namespace Ac.Knowledge.Aggregates
                 RequireValidOverride(connection.GraphId, connection.OverridesId.Value);
             }
 
+            if (checkRules)
+            {
+                RequireConnectionRule(CreateEdge(connection, fromNodeA: true));
+                RequireConnectionRule(CreateEdge(connection, fromNodeA: false));
+            }
+
             AttachConnection(connection);
         }
 
@@ -727,6 +758,42 @@ namespace Ac.Knowledge.Aggregates
         /// graph, because an entry node stands for its graph. A connection with no graph links two graphs,
         /// so both endpoints must be entry nodes.
         /// </summary>
+        /// <summary>ADR 0004: a direction whose type has a rule must satisfy it. An unchecked rule refuses, never passes.</summary>
+        private void RequireConnectionRule(Edge? edge)
+        {
+            if (edge == null || string.IsNullOrWhiteSpace(edge.Type.Rule))
+            {
+                return;
+            }
+
+            if (_ruleChecker == null)
+            {
+                throw new DomainException(
+                    DomainError.RuleNotChecked,
+                    "Connection type '" + edge.Type.Name + "' has a rule, and no rule checker is installed, so the connection cannot be verified.");
+            }
+
+            string? violation = _ruleChecker.FindViolation(this, edge);
+            if (violation != null)
+            {
+                throw new DomainException(DomainError.RuleViolated, violation);
+            }
+        }
+
+        private void RequireRuleParses(string name, string? rule)
+        {
+            if (_ruleChecker == null || string.IsNullOrWhiteSpace(rule))
+            {
+                return;
+            }
+
+            string? error = _ruleChecker.FindSyntaxError(rule);
+            if (error != null)
+            {
+                throw new DomainException(DomainError.InvalidRule, "The rule of '" + name + "' does not parse: " + error);
+            }
+        }
+
         private void RequireEndpointsAllowed(Node nodeA, Node nodeB, GraphId? graphId)
         {
             bool nodeAAllowed = IsEndpointAllowed(nodeA, graphId);
@@ -991,7 +1058,7 @@ namespace Ac.Knowledge.Aggregates
             List<Connection> inheritance = pending.Where(IsInheritanceConnection).ToList();
             foreach (Connection connection in inheritance)
             {
-                InsertConnection(connection);
+                InsertConnection(connection, checkRules: false);
                 pending.Remove(connection);
             }
 
@@ -1009,7 +1076,7 @@ namespace Ac.Knowledge.Aggregates
 
                 foreach (Connection connection in ready)
                 {
-                    InsertConnection(connection);
+                    InsertConnection(connection, checkRules: false);
                     pending.Remove(connection);
                 }
             }

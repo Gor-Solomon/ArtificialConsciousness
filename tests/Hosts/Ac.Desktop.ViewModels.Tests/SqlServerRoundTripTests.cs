@@ -9,6 +9,7 @@ using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Entities;
 using Ac.Knowledge.Persistence.Repositories;
 using Ac.Knowledge.Samples;
+using Ac.Reasoning.Rules;
 using Xunit;
 
 namespace Ac.Desktop.ViewModels.Tests
@@ -23,7 +24,7 @@ namespace Ac.Desktop.ViewModels.Tests
             KnowledgeBaseRepository repository = new KnowledgeBaseRepository(database.Factory);
             await repository.SaveAsync(HumanVanGogh.Build().KnowledgeBase, CancellationToken.None);
 
-            KnowledgeWorkspace workspace = new KnowledgeWorkspace(repository);
+            KnowledgeWorkspace workspace = new KnowledgeWorkspace(repository, new RuleChecker());
             await workspace.LoadAsync(CancellationToken.None);
             RecordingMessages messages = new RecordingMessages();
 

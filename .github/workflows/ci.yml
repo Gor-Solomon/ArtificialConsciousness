@@ -28,6 +28,12 @@ jobs:
           out=$(dotnet run --project src/Hosts/Ac.Cli --no-build -c Release -- ask "ears of Van Gogh")
           echo "$out"
           echo "$out" | head -1 | grep -q "ears of Van Gogh: 1"
+      # The reference reasoner must answer every benchmark question as the key says (correct/total equal).
+      - name: Benchmark the reasoner
+        run: |
+          out=$(dotnet run --project src/Hosts/Ac.Cli --no-build -c Release -- bench)
+          echo "$out"
+          echo "$out" | grep -Eq "^  total +([0-9]+)/\1$"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

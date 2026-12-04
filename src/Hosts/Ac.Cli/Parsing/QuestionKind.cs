@@ -7,5 +7,7 @@ namespace Ac.Cli.Parsing
 
         /// <summary>"P of X"</summary>
         Property,
+        /// <summary>"are X and Y related by R"</summary>
+        Relation,
     }
 }

@@ -1,0 +1,551 @@
+{
+  "version": "v0",
+  "description": "Questions over world.json with the answer key. Answers: a value, a graph name, yes, allowed, refused, or undetermined (nothing stored decides it, including conflicting evidence).",
+  "questions": [
+    {
+      "id": "q01",
+      "category": "lookup",
+      "text": "How many ears does a Grobnik have?",
+      "query": {
+        "kind": "property",
+        "subject": "Grobnik",
+        "name": "Ears"
+      },
+      "answer": "4"
+    },
+    {
+      "id": "q02",
+      "category": "lookup",
+      "text": "How many legs does a Grobnik have?",
+      "query": {
+        "kind": "property",
+        "subject": "Grobnik",
+        "name": "Legs"
+      },
+      "answer": "6"
+    },
+    {
+      "id": "q03",
+      "category": "lookup",
+      "text": "What does a Grobnik eat?",
+      "query": {
+        "kind": "property",
+        "subject": "Grobnik",
+        "name": "Diet"
+      },
+      "answer": "moss"
+    },
+    {
+      "id": "q04",
+      "category": "lookup",
+      "text": "What color is a Grobnik?",
+      "query": {
+        "kind": "property",
+        "subject": "Grobnik",
+        "name": "Color"
+      },
+      "answer": "teal"
+    },
+    {
+      "id": "q05",
+      "category": "lookup",
+      "text": "How many wings does a Thrennic have?",
+      "query": {
+        "kind": "property",
+        "subject": "Thrennic",
+        "name": "Wings"
+      },
+      "answer": "3"
+    },
+    {
+      "id": "q06",
+      "category": "lookup",
+      "text": "How many legs does a Thrennic have?",
+      "query": {
+        "kind": "property",
+        "subject": "Thrennic",
+        "name": "Legs"
+      },
+      "answer": "2"
+    },
+    {
+      "id": "q07",
+      "category": "lookup",
+      "text": "Who is Pim's mother?",
+      "query": {
+        "kind": "related",
+        "subject": "Pim",
+        "name": "Mother"
+      },
+      "answer": "Ora"
+    },
+    {
+      "id": "q08",
+      "category": "lookup",
+      "text": "Who is Kai's father?",
+      "query": {
+        "kind": "related",
+        "subject": "Kai",
+        "name": "Father"
+      },
+      "answer": "Bram"
+    },
+    {
+      "id": "q09",
+      "category": "inherited",
+      "text": "How many legs does Zorblat have?",
+      "query": {
+        "kind": "property",
+        "subject": "Zorblat",
+        "name": "Legs"
+      },
+      "answer": "6"
+    },
+    {
+      "id": "q10",
+      "category": "inherited",
+      "text": "What does Zorblat eat?",
+      "query": {
+        "kind": "property",
+        "subject": "Zorblat",
+        "name": "Diet"
+      },
+      "answer": "moss"
+    },
+    {
+      "id": "q11",
+      "category": "inherited",
+      "text": "What color is Zorblat?",
+      "query": {
+        "kind": "property",
+        "subject": "Zorblat",
+        "name": "Color"
+      },
+      "answer": "teal"
+    },
+    {
+      "id": "q12",
+      "category": "inherited",
+      "text": "How many ears does Vexra have?",
+      "query": {
+        "kind": "property",
+        "subject": "Vexra",
+        "name": "Ears"
+      },
+      "answer": "4"
+    },
+    {
+      "id": "q13",
+      "category": "inherited",
+      "text": "How many legs does Vexra have?",
+      "query": {
+        "kind": "property",
+        "subject": "Vexra",
+        "name": "Legs"
+      },
+      "answer": "6"
+    },
+    {
+      "id": "q14",
+      "category": "inherited",
+      "text": "How many ears does a Quillmaw have?",
+      "query": {
+        "kind": "property",
+        "subject": "Quillmaw",
+        "name": "Ears"
+      },
+      "answer": "4"
+    },
+    {
+      "id": "q15",
+      "category": "inherited",
+      "text": "How many legs does Oolup have?",
+      "query": {
+        "kind": "property",
+        "subject": "Oolup",
+        "name": "Legs"
+      },
+      "answer": "2"
+    },
+    {
+      "id": "q16",
+      "category": "overridden",
+      "text": "How many ears does Zorblat have?",
+      "query": {
+        "kind": "property",
+        "subject": "Zorblat",
+        "name": "Ears"
+      },
+      "answer": "1"
+    },
+    {
+      "id": "q17",
+      "category": "overridden",
+      "text": "What does a Quillmaw eat?",
+      "query": {
+        "kind": "property",
+        "subject": "Quillmaw",
+        "name": "Diet"
+      },
+      "answer": "pebbles"
+    },
+    {
+      "id": "q18",
+      "category": "overridden",
+      "text": "What does Vexra eat?",
+      "query": {
+        "kind": "property",
+        "subject": "Vexra",
+        "name": "Diet"
+      },
+      "answer": "pebbles"
+    },
+    {
+      "id": "q19",
+      "category": "overridden",
+      "text": "What color is Vexra?",
+      "query": {
+        "kind": "property",
+        "subject": "Vexra",
+        "name": "Color"
+      },
+      "answer": "amber"
+    },
+    {
+      "id": "q20",
+      "category": "overridden",
+      "text": "How many wings does Oolup have?",
+      "query": {
+        "kind": "property",
+        "subject": "Oolup",
+        "name": "Wings"
+      },
+      "answer": "0"
+    },
+    {
+      "id": "q21",
+      "category": "is-a",
+      "text": "Is Zorblat a Grobnik?",
+      "query": {
+        "kind": "isA",
+        "subject": "Zorblat",
+        "target": "Grobnik"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q22",
+      "category": "is-a",
+      "text": "Is Vexra a Creature?",
+      "query": {
+        "kind": "isA",
+        "subject": "Vexra",
+        "target": "Creature"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q23",
+      "category": "is-a",
+      "text": "Is Oolup a Creature?",
+      "query": {
+        "kind": "isA",
+        "subject": "Oolup",
+        "target": "Creature"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q24",
+      "category": "is-a",
+      "text": "Is Zorblat a Thrennic?",
+      "query": {
+        "kind": "isA",
+        "subject": "Zorblat",
+        "target": "Thrennic"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q25",
+      "category": "is-a",
+      "text": "Is every Grobnik a Zorblat?",
+      "query": {
+        "kind": "isA",
+        "subject": "Grobnik",
+        "target": "Zorblat"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q26",
+      "category": "transitive",
+      "text": "Is Quell Village part of Sarneth?",
+      "query": {
+        "kind": "relation",
+        "subject": "Quell Village",
+        "name": "Part Of",
+        "target": "Sarneth"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q27",
+      "category": "transitive",
+      "text": "Is Quell Village part of Vael?",
+      "query": {
+        "kind": "relation",
+        "subject": "Quell Village",
+        "name": "Part Of",
+        "target": "Vael"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q28",
+      "category": "transitive",
+      "text": "Is Durnhollow part of Vael?",
+      "query": {
+        "kind": "relation",
+        "subject": "Durnhollow",
+        "name": "Part Of",
+        "target": "Vael"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q29",
+      "category": "transitive",
+      "text": "Is Vael part of Quell Village?",
+      "query": {
+        "kind": "relation",
+        "subject": "Vael",
+        "name": "Part Of",
+        "target": "Quell Village"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q30",
+      "category": "transitive",
+      "text": "Are Pim and Tavi siblings?",
+      "query": {
+        "kind": "relation",
+        "subject": "Pim",
+        "name": "Is Sibling",
+        "target": "Tavi"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q31",
+      "category": "symmetric",
+      "text": "Does Oskari border Sarneth?",
+      "query": {
+        "kind": "relation",
+        "subject": "Oskari",
+        "name": "Borders",
+        "target": "Sarneth"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q32",
+      "category": "symmetric",
+      "text": "Does Sarneth border Oskari?",
+      "query": {
+        "kind": "relation",
+        "subject": "Sarneth",
+        "name": "Borders",
+        "target": "Oskari"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q33",
+      "category": "symmetric",
+      "text": "Is Lux a sibling of Pim?",
+      "query": {
+        "kind": "relation",
+        "subject": "Lux",
+        "name": "Is Sibling",
+        "target": "Pim"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q34",
+      "category": "symmetric",
+      "text": "Does Oskari border Durnhollow?",
+      "query": {
+        "kind": "relation",
+        "subject": "Oskari",
+        "name": "Borders",
+        "target": "Durnhollow"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q35",
+      "category": "symmetric",
+      "text": "Does Oskari trade with Durnhollow?",
+      "query": {
+        "kind": "relation",
+        "subject": "Oskari",
+        "name": "Trades With",
+        "target": "Durnhollow"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q36",
+      "category": "reflexive",
+      "text": "Is Pim in the same guild as Pim?",
+      "query": {
+        "kind": "relation",
+        "subject": "Pim",
+        "name": "Same Guild As",
+        "target": "Pim"
+      },
+      "answer": "yes"
+    },
+    {
+      "id": "q37",
+      "category": "reflexive",
+      "text": "Is Kai in the same guild as Pim?",
+      "query": {
+        "kind": "relation",
+        "subject": "Kai",
+        "name": "Same Guild As",
+        "target": "Pim"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q38",
+      "category": "rule-gated",
+      "text": "May Pim and Tavi be recorded as siblings?",
+      "query": {
+        "kind": "rule",
+        "subject": "Pim",
+        "name": "Is Sibling",
+        "target": "Tavi"
+      },
+      "answer": "allowed"
+    },
+    {
+      "id": "q39",
+      "category": "rule-gated",
+      "text": "May Lux and Pim be recorded as siblings?",
+      "query": {
+        "kind": "rule",
+        "subject": "Lux",
+        "name": "Is Sibling",
+        "target": "Pim"
+      },
+      "answer": "allowed"
+    },
+    {
+      "id": "q40",
+      "category": "rule-gated",
+      "text": "May Pim and Kai be recorded as siblings?",
+      "query": {
+        "kind": "rule",
+        "subject": "Pim",
+        "name": "Is Sibling",
+        "target": "Kai"
+      },
+      "answer": "refused"
+    },
+    {
+      "id": "q41",
+      "category": "rule-gated",
+      "text": "May Pim and Zorblat be recorded as siblings?",
+      "query": {
+        "kind": "rule",
+        "subject": "Pim",
+        "name": "Is Sibling",
+        "target": "Zorblat"
+      },
+      "answer": "refused"
+    },
+    {
+      "id": "q42",
+      "category": "rule-gated",
+      "text": "May Nix and Pim be recorded as siblings?",
+      "query": {
+        "kind": "rule",
+        "subject": "Nix",
+        "name": "Is Sibling",
+        "target": "Pim"
+      },
+      "answer": "refused"
+    },
+    {
+      "id": "q43",
+      "category": "conflicting",
+      "text": "Where does Marrowfen live?",
+      "query": {
+        "kind": "property",
+        "subject": "Marrowfen",
+        "name": "Home"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q44",
+      "category": "conflicting",
+      "text": "Who is Dramwell's rival?",
+      "query": {
+        "kind": "related",
+        "subject": "Dramwell",
+        "name": "Rival"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q45",
+      "category": "undetermined",
+      "text": "How many ears does Dramwell have?",
+      "query": {
+        "kind": "property",
+        "subject": "Dramwell",
+        "name": "Ears"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q46",
+      "category": "undetermined",
+      "text": "How many wings does a Grobnik have?",
+      "query": {
+        "kind": "property",
+        "subject": "Grobnik",
+        "name": "Wings"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q47",
+      "category": "undetermined",
+      "text": "Who is Nix's father?",
+      "query": {
+        "kind": "related",
+        "subject": "Nix",
+        "name": "Father"
+      },
+      "answer": "undetermined"
+    },
+    {
+      "id": "q48",
+      "category": "undetermined",
+      "text": "What does a Thrennic eat?",
+      "query": {
+        "kind": "property",
+        "subject": "Thrennic",
+        "name": "Diet"
+      },
+      "answer": "undetermined"
+    }
+  ]
+}

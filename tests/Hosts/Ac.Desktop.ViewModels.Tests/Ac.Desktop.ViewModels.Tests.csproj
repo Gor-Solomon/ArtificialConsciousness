@@ -16,5 +16,6 @@
     <ProjectReference Include="../../../src/Knowledge/Ac.Knowledge.Persistence/Ac.Knowledge.Persistence.csproj" />
     <ProjectReference Include="../../../src/Knowledge/Ac.Knowledge.Samples/Ac.Knowledge.Samples.csproj" />
     <ProjectReference Include="../../../src/Hosts/Ac.Desktop.ViewModels/Ac.Desktop.ViewModels.csproj" />
+    <ProjectReference Include="../../../src/Reasoning/Ac.Reasoning/Ac.Reasoning.csproj" />
   </ItemGroup>
 </Project>

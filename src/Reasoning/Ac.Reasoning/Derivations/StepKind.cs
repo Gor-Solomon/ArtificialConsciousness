@@ -11,5 +11,7 @@ namespace Ac.Reasoning.Derivations
 
         /// <summary>An inherited connection that was replaced and therefore not used.</summary>
         Overridden,
+        /// <summary>A stored connection read backwards, because its type is Symmetric (ADR 0007).</summary>
+        Reversed,
     }
 }

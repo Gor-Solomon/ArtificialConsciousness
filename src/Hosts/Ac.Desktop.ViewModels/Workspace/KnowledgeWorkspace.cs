@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Persistence.Repositories;
+using Ac.Knowledge.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ac.Desktop.ViewModels.Workspace
@@ -17,11 +18,16 @@ namespace Ac.Desktop.ViewModels.Workspace
     public sealed class KnowledgeWorkspace
     {
         private readonly IKnowledgeBaseRepository _repository;
+        private readonly IConnectionRuleChecker _ruleChecker;
         private KnowledgeBase? _current;
 
-        public KnowledgeWorkspace(IKnowledgeBaseRepository repository)
+        /// <param name="repository">Where the knowledge base is loaded from and saved to.</param>
+        /// <param name="ruleChecker">Installed into every loaded knowledge base, so connection rules are enforced (ADR 0004).</param>
+        public KnowledgeWorkspace(IKnowledgeBaseRepository repository, IConnectionRuleChecker ruleChecker)
         {
             ArgumentNullException.ThrowIfNull(repository);
+            ArgumentNullException.ThrowIfNull(ruleChecker);
+            _ruleChecker = ruleChecker;
 
             _repository = repository;
         }
@@ -54,7 +60,9 @@ namespace Ac.Desktop.ViewModels.Workspace
         {
             try
             {
-                _current = await _repository.LoadAsync(cancellationToken);
+                KnowledgeBase loaded = await _repository.LoadAsync(cancellationToken);
+                loaded.UseRuleChecker(_ruleChecker);
+                _current = loaded;
             }
             catch (Exception exception) when (IsDatabaseFailure(exception))
             {

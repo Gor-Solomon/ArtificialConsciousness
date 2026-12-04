@@ -80,6 +80,25 @@ namespace Ac.Desktop.ViewModels.Tests
         }
 
         [Fact]
+        public async Task A_connection_that_breaks_its_type_rule_is_refused_with_the_rule_reason()
+        {
+            TestApp app = new TestApp();
+            ConnectionsViewModel connections = new ConnectionsViewModel(app.Workspace, app.Messages);
+            connections.Refresh();
+
+            connections.NewCommand.Execute(null);
+            connections.SelectedNodeA = connections.NodeChoices.Single(choice => choice.Label == "Van Gogh (Van Gogh)");
+            connections.SelectedNodeB = connections.NodeChoices.Single(choice => choice.Label == "Human (Human)");
+            connections.SelectedTypeAToB = connections.TypeChoices.Single(choice => choice.Label == "Is Brother");
+            await connections.SaveCommand.ExecuteAsync();
+
+            string error = Assert.Single(app.Messages.Errors);
+            Assert.StartsWith("Refused Van Gogh --Is Brother--> Human by the rule of 'Is Brother'", error, System.StringComparison.Ordinal);
+            Assert.Contains("Van Gogh has no 'Mother' connection", error, System.StringComparison.Ordinal);
+            Assert.Equal(0, app.Repository.SaveCount);
+        }
+
+        [Fact]
         public async Task A_weight_above_100_is_refused_by_the_kernel()
         {
             TestApp app = new TestApp();

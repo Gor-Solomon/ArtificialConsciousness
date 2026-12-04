@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Bounded context: Evaluation.
+    The benchmark (an invented world and questions with an answer key, in evals/benchmark), the reference answerer
+    that uses the deterministic reasoner, and scoring. The agent conditions of experiments E2-E7 will answer the same
+    questions through the same IAnswerer.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Ac.Evaluation</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../Knowledge/Ac.Knowledge/Ac.Knowledge.csproj" />
+    <ProjectReference Include="../../Reasoning/Ac.Reasoning/Ac.Reasoning.csproj" />
+  </ItemGroup>
+</Project>

@@ -4,6 +4,7 @@ using Ac.Desktop.ViewModels.Editors;
 using Ac.Desktop.ViewModels.Workspace;
 using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Samples;
+using Ac.Reasoning.Rules;
 
 namespace Ac.Desktop.ViewModels.Tests.Support
 {
@@ -19,7 +20,7 @@ namespace Ac.Desktop.ViewModels.Tests.Support
         {
             Repository = new InMemoryRepository(stored);
             Messages = new RecordingMessages();
-            Workspace = new KnowledgeWorkspace(Repository);
+            Workspace = new KnowledgeWorkspace(Repository, new RuleChecker());
             Workspace.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
         }
 

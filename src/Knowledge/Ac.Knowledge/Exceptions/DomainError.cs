@@ -30,5 +30,11 @@ namespace Ac.Knowledge.Exceptions
         AttributeInUse,
         BuiltInAttributeReadOnly,
         TextTooLong,
+        /// <summary>The connection breaks the rule of its type (ADR 0004).</summary>
+        RuleViolated,
+        /// <summary>A connection type's rule does not parse.</summary>
+        InvalidRule,
+        /// <summary>The type has a rule, but no rule checker is installed to evaluate it.</summary>
+        RuleNotChecked,
     }
 }

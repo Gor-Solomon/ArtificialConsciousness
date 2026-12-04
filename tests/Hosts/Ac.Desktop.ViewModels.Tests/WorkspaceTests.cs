@@ -5,6 +5,7 @@ using Ac.Desktop.ViewModels.Workspace;
 using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Exceptions;
 using Ac.Knowledge.Samples;
+using Ac.Reasoning.Rules;
 using Xunit;
 
 namespace Ac.Desktop.ViewModels.Tests
@@ -56,7 +57,7 @@ namespace Ac.Desktop.ViewModels.Tests
         public async Task A_database_that_cannot_be_read_is_reported_as_a_persistence_failure()
         {
             InMemoryRepository repository = new InMemoryRepository(HumanVanGogh.Build().KnowledgeBase) { FailLoads = true };
-            KnowledgeWorkspace workspace = new KnowledgeWorkspace(repository);
+            KnowledgeWorkspace workspace = new KnowledgeWorkspace(repository, new RuleChecker());
 
             PersistenceFailedException failure = await Assert.ThrowsAsync<PersistenceFailedException>(() => workspace.LoadAsync(CancellationToken.None));
 

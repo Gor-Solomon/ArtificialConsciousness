@@ -6,6 +6,10 @@ namespace Ac.Cli.Parsing
     /// <summary>Recognises the fixed question shapes the tool understands.</summary>
     public static class QuestionParser
     {
+        private static readonly Regex RelationPattern = new Regex(
+            "^are (?<subject>.+?) and (?<other>.+?) related by (?<type>.+)$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
         private static readonly Regex IsAPattern = new Regex(
             "^is (?<subject>.+?) an? (?<target>.+)$",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -20,6 +24,12 @@ namespace Ac.Cli.Parsing
             ArgumentNullException.ThrowIfNull(text);
 
             string trimmed = text.Trim().TrimEnd('?').Trim();
+
+            Match relation = RelationPattern.Match(trimmed);
+            if (relation.Success)
+            {
+                return new Question(QuestionKind.Relation, relation.Groups["subject"].Value, relation.Groups["type"].Value.Trim(), relation.Groups["other"].Value);
+            }
 
             Match isA = IsAPattern.Match(trimmed);
             if (isA.Success)

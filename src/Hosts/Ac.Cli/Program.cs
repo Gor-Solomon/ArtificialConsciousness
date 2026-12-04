@@ -4,6 +4,7 @@ using Ac.Knowledge.Aggregates;
 using Ac.Knowledge.Exceptions;
 using Ac.Knowledge.Persistence;
 using Ac.Knowledge.Samples;
+using Ac.Reasoning.Rules;
 using Ac.Reasoning.Services;
 
 namespace Ac.Cli
@@ -31,6 +32,7 @@ namespace Ac.Cli
             }
 
             KnowledgeBase knowledgeBase = HumanVanGogh.Build().KnowledgeBase;
+            knowledgeBase.UseRuleChecker(new RuleChecker());
             IReasoner reasoner = new Reasoner(knowledgeBase);
 
             ICommand? command = CreateCommand(options, knowledgeBase, reasoner);
@@ -61,6 +63,10 @@ namespace Ac.Cli
                     return new ShowCommand(knowledgeBase, Console.Out);
                 case "graphs":
                     return new GraphsCommand(knowledgeBase, Console.Out);
+                case "bench":
+                    return new BenchCommand(Console.Out);
+                case "check":
+                    return new CheckCommand(AcDatabase.ResolveConnectionString(), Console.Out);
                 case "seed":
                     return new SeedCommand(AcDatabase.ResolveConnectionString(), Console.Out);
                 default:

@@ -4,7 +4,7 @@ using Ac.Knowledge.ValueObjects;
 
 namespace Ac.Knowledge.Entities
 {
-    /// <summary>The kind of relation, for example IS A, Have A, Can. <see cref="Rule"/> is evaluated in a later milestone (ADR 0004).</summary>
+    /// <summary>The kind of relation, for example IS A, Have A, Can. <see cref="Rule"/> must hold for every new connection of the type (ADR 0004).</summary>
     public sealed class ConnectionType
     {
         /// <summary>Name of the type that drives inheritance between graphs.</summary>

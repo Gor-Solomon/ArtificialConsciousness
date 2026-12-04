@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using Ac.Knowledge.Aggregates;
+using Ac.Knowledge.Constants;
 using Ac.Knowledge.Entities;
 using Ac.Knowledge.ValueObjects;
 using Ac.Reasoning.Answers;
+using Ac.Reasoning.Closure;
 using Ac.Reasoning.Derivations;
 
 namespace Ac.Reasoning.Services
@@ -55,12 +57,28 @@ namespace Ac.Reasoning.Services
         public PropertyAnswer GetProperty(GraphId subjectId, string propertyName)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(propertyName);
+            return Resolve(subjectId, propertyName, byType: false);
+        }
 
+        /// <inheritdoc />
+        /// <remarks>Same inheritance and override rules as <see cref="GetProperty"/>, matching the connection type's name.</remarks>
+        public PropertyAnswer GetRelated(GraphId subjectId, string connectionTypeName)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(connectionTypeName);
+            return Resolve(subjectId, connectionTypeName, byType: true);
+        }
+
+        /// <summary>
+        /// Walks the IS A chain from the subject and returns the first level that supplies <paramref name="propertyName"/>:
+        /// as the target node's name, or with <paramref name="byType"/> as the connection type's name.
+        /// </summary>
+        private PropertyAnswer Resolve(GraphId subjectId, string propertyName, bool byType)
+        {
             Graph subject = _knowledgeBase.GetGraph(subjectId);
             Dictionary<ConnectionId, Connection> replaced = new Dictionary<ConnectionId, Connection>();
             List<DerivationStep> steps = new List<DerivationStep>();
 
-            PropertyAnswer? answer = ResolveAtLevel(subject, subject, propertyName, replaced, steps);
+            PropertyAnswer? answer = ResolveAtLevel(subject, subject, propertyName, byType, replaced, steps);
             if (answer != null)
             {
                 return answer;
@@ -69,7 +87,7 @@ namespace Ac.Reasoning.Services
             foreach (Ancestor ancestor in _knowledgeBase.GetAncestors(subjectId))
             {
                 steps.Add(CreateStep(StepKind.Inherits, ancestor.Via));
-                answer = ResolveAtLevel(subject, ancestor.Graph, propertyName, replaced, steps);
+                answer = ResolveAtLevel(subject, ancestor.Graph, propertyName, byType, replaced, steps);
                 if (answer != null)
                 {
                     return answer;
@@ -79,11 +97,68 @@ namespace Ac.Reasoning.Services
             return new PropertyAnswer(subject.Name, propertyName, AnswerStatus.Undetermined, null, null, new List<DerivationStep>());
         }
 
+        /// <inheritdoc />
+        public RelationAnswer Relates(NodeId fromId, ConnectionTypeId typeId, NodeId toId)
+        {
+            Node from = _knowledgeBase.GetNode(fromId);
+            Node to = _knowledgeBase.GetNode(toId);
+            ConnectionType type = _knowledgeBase.GetConnectionType(typeId);
+
+            foreach (Relation relation in GetClosure(typeId))
+            {
+                if (relation.From == fromId && relation.To == toId)
+                {
+                    return new RelationAnswer(from.Name, type.Name, to.Name, relation, DescribeSources(relation, type));
+                }
+            }
+
+            // Reflexive means "a R a" for every node, including one no connection of the type touches yet.
+            if (fromId == toId && type.HasAttribute(BuiltInAttributes.Reflexive))
+            {
+                Relation reflexive = new Relation(fromId, toId, typeId, Weight.Full, RelationOrigin.Reflexive, Array.Empty<ConnectionId>());
+                return new RelationAnswer(from.Name, type.Name, to.Name, reflexive, new List<DerivationStep>());
+            }
+
+            return new RelationAnswer(from.Name, type.Name, to.Name, null, new List<DerivationStep>());
+        }
+
+        /// <inheritdoc />
+        public IReadOnlyList<Relation> GetClosure(ConnectionTypeId typeId)
+        {
+            return RelationClosure.Compute(_knowledgeBase, _knowledgeBase.GetConnectionType(typeId));
+        }
+
+        /// <summary>Lists the source connections in path order, each read in the direction the path uses it.</summary>
+        private List<DerivationStep> DescribeSources(Relation relation, ConnectionType type)
+        {
+            List<DerivationStep> steps = new List<DerivationStep>();
+            NodeId current = relation.From;
+            foreach (ConnectionId connectionId in relation.Sources)
+            {
+                Connection connection = _knowledgeBase.GetConnection(connectionId);
+                NodeId next = connection.NodeAId == current ? connection.NodeBId : connection.NodeAId;
+                Edge? forward = _knowledgeBase.GetEdgeFrom(connection, current);
+                if (forward != null && forward.Type.Id == type.Id)
+                {
+                    steps.Add(CreateStep(StepKind.Supplies, forward));
+                }
+                else
+                {
+                    steps.Add(CreateStep(StepKind.Reversed, _knowledgeBase.GetEdgeFrom(connection, next)!));
+                }
+
+                current = next;
+            }
+
+            return steps;
+        }
+
         /// <summary>Looks for the property at one level of the IS A chain. Returns null when this level does not supply it.</summary>
         private PropertyAnswer? ResolveAtLevel(
             Graph subject,
             Graph level,
             string propertyName,
+            bool byType,
             Dictionary<ConnectionId, Connection> replaced,
             List<DerivationStep> steps)
         {
@@ -93,7 +168,7 @@ namespace Ac.Reasoning.Services
                 foreach (Edge edge in _knowledgeBase.GetOutgoingEdges(level.EntryNodeId.Value))
                 {
                     bool candidate = !edge.Type.IsInheritance && !replaced.ContainsKey(edge.Connection.Id);
-                    if (candidate && Supplies(edge, propertyName))
+                    if (candidate && Supplies(edge, propertyName, byType))
                     {
                         supplying.Add(edge);
                     }
@@ -131,10 +206,10 @@ namespace Ac.Reasoning.Services
             return new PropertyAnswer(subject.Name, propertyName, AnswerStatus.Determined, valueNode, level, steps.AsReadOnly());
         }
 
-        private bool Supplies(Edge edge, string propertyName)
+        private bool Supplies(Edge edge, string propertyName, bool byType)
         {
-            Node target = _knowledgeBase.GetNode(edge.ToNodeId);
-            if (string.Equals(target.Name, propertyName, StringComparison.OrdinalIgnoreCase))
+            string suppliedName = byType ? edge.Type.Name : _knowledgeBase.GetNode(edge.ToNodeId).Name;
+            if (string.Equals(suppliedName, propertyName, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }
@@ -146,7 +221,7 @@ namespace Ac.Reasoning.Services
 
             Connection baseConnection = _knowledgeBase.GetConnection(edge.Connection.OverridesId.Value);
             Edge? baseEdge = GetEdgeFromOwnerEntryNode(baseConnection);
-            return baseEdge != null && Supplies(baseEdge, propertyName);
+            return baseEdge != null && Supplies(baseEdge, propertyName, byType);
         }
 
         private List<DerivationStep> DescribeOverriddenChain(Connection winner)

@@ -1,6 +1,6 @@
 # 0004 — Rule language scope
 
-Status: accepted (implementation in milestone task 4.x) · 2026-12-03
+Status: accepted · 2026-12-03 · implemented and clarified 2026-12-04 (see the end)
 
 ## Context
 
@@ -34,3 +34,21 @@ Evaluation returns true or false **plus the reason**: the first failing clause a
 ## Rejected
 
 - **Embedding a Prolog or Datalog engine.** It is more expressive, but it adds a dependency to the kernel (forbidden), and it hides the derivation format that later stages rely on.
+
+## Clarifications from the implementation (2026-12-04)
+
+- **`x.N` follows the connection whose type is named N**, not the node named N: `a.Mother` is the node that a's
+  "Mother" connection points to, with the same inheritance and overrides as properties (`IReasoner.GetRelated`). The
+  wording above ("the node x connects to whose name is N") cannot satisfy the Brother rule: under ADR 0002 each
+  sibling's node named "Mother" would be a different node, so `a.Mother = b.Mother` could never hold.
+- **`a` is where the direction starts, `b` where it ends.** Each direction of a connection whose type has a rule is
+  checked on its own.
+- **Names may be quoted** (`a:"Van Gogh"`), because graph and type names contain spaces. Names are letters, digits
+  and `_`, in any script, so Armenian names work.
+- **Where it is enforced.** The Knowledge context stores rules but cannot evaluate them, because evaluation needs the
+  reasoner. It calls an `IConnectionRuleChecker` that hosts install (`KnowledgeBase.UseRuleChecker`; the desktop app,
+  the CLI and the benchmark do). A connection whose type has a rule is **refused when no checker is installed**
+  (`RuleNotChecked`): an unchecked rule never passes silently. A new or changed rule must parse (`InvalidRule`).
+- **Loading does not enforce rules.** A rule depends on other data (a's mother) that may change after the connection
+  was written, so a stored row can become invalid without being touched. `ac check` reports such rows, and rules that
+  do not parse, and exits with code 5.

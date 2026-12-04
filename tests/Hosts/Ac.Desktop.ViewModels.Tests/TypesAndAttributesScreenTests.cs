@@ -31,6 +31,23 @@ namespace Ac.Desktop.ViewModels.Tests
         }
 
         [Fact]
+        public async Task A_rule_that_does_not_parse_is_refused_with_the_column()
+        {
+            TestApp app = new TestApp();
+            ConnectionTypesViewModel types = new ConnectionTypesViewModel(app.Workspace, app.Messages);
+            types.Refresh();
+
+            types.NewCommand.Execute(null);
+            types.Name = "Reflective";
+            types.Rule = "A == B";
+            await types.SaveCommand.ExecuteAsync();
+
+            string error = Assert.Single(app.Messages.Errors);
+            Assert.StartsWith("The rule of 'Reflective' does not parse: Column 1: Unknown endpoint 'A'", error, System.StringComparison.Ordinal);
+            Assert.Null(app.Repository.Stored.FindConnectionType("Reflective"));
+        }
+
+        [Fact]
         public void A_connection_type_shows_its_attributes_checked()
         {
             TestApp app = new TestApp();
